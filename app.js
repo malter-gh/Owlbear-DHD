@@ -59,8 +59,8 @@ function getSelectedTrait() {
   return document.querySelector('.trait-toggle[aria-pressed="true"]')?.closest(".trait") ?? null;
 }
 
-function clearSelectedTrait(traitName) {
-  const trait = Array.from(document.querySelectorAll(".trait")).find((item) => item.querySelector("h3").textContent === traitName);
+function clearSelectedTrait(traitKey) {
+  const trait = document.querySelector(`.trait h3[data-i18n="trait.${traitKey}"]`)?.closest(".trait");
   const toggle = trait?.querySelector(".trait-toggle");
   if (!toggle || toggle.getAttribute("aria-pressed") !== "true") return;
   toggle.setAttribute("aria-pressed", "false");
@@ -255,7 +255,9 @@ function getSheetData() {
     marked: Array.from(track.children).map((pip) => pip.classList.contains("on")),
   }));
   const traits = Array.from(document.querySelectorAll(".trait-toggle")).map((toggle) => ({
-    name: toggle.closest(".trait").querySelector("h3").textContent,
+    id: toggle.closest(".trait").querySelector("h3").dataset.i18n?.replace("trait.", "") || null,
+    selected: toggle.getAttribute("aria-pressed") === "true",
+    adjustment: toggle.getAttribute("data-roll-adjustment") || "none",
   }));
   const experienceRows = Array.from(document.querySelectorAll("#experiences .experience")).map((row) => ({
     name: row.querySelector('input[type="text"]').value,
@@ -326,9 +328,17 @@ function restoreSheet(data = null) {
       updateExperienceToggles();
     }
 
-    document.querySelectorAll(".trait-toggle").forEach((toggle) => {
-      toggle.setAttribute("aria-pressed", "false");
-      toggle.setAttribute("data-roll-adjustment", "none");
+    const traitsById = new Map((Array.isArray(saved.traits) ? saved.traits : [])
+      .filter((trait) => trait && typeof trait.id === "string")
+      .map((trait) => [trait.id, trait]));
+    document.querySelectorAll(".trait-toggle").forEach((toggle, index) => {
+      const traitId = toggle.closest(".trait").querySelector("h3").dataset.i18n?.replace("trait.", "");
+      const savedTrait = traitsById.get(traitId) ?? saved.traits?.[index];
+      toggle.setAttribute("aria-pressed", String(savedTrait?.selected === true));
+      const adjustment = ["none", "bonus", "penalty"].includes(savedTrait?.adjustment)
+        ? savedTrait.adjustment
+        : "none";
+      toggle.setAttribute("data-roll-adjustment", adjustment);
     });
     if (saved.mode === "active" || saved.mode === "passive") {
       inventoryModeButton.dataset.mode = saved.mode;
@@ -587,9 +597,14 @@ document.getElementById("import-json-file").addEventListener("change", async (ev
   const status = document.getElementById("settings-status");
   try {
     const imported = JSON.parse(await file.text());
-    if (!imported || typeof imported !== "object" || Array.isArray(imported) || !Array.isArray(imported.fields) || !Array.isArray(imported.tracks) || !Array.isArray(imported.experienceRows)) {
-      throw new Error("Unsupported JSON format.");
-    }
+    const isCurrentFormat = imported && typeof imported === "object" && !Array.isArray(imported)
+      && imported.version === 1
+      && Array.isArray(imported.fields) && imported.fields.every((field) => field && typeof field === "object")
+      && Array.isArray(imported.tracks) && imported.tracks.every((track) => track && typeof track === "object")
+      && Array.isArray(imported.traits) && imported.traits.every((trait) => trait && typeof trait === "object")
+      && Array.isArray(imported.experienceRows) && imported.experienceRows.every((row) => row && typeof row === "object")
+      && ["active", "passive"].includes(imported.mode);
+    if (!isCurrentFormat) throw new Error(t("errors.unsupportedJson"));
     restoreSheet(imported);
     saveSheet();
     status.textContent = "JSON imported successfully.";

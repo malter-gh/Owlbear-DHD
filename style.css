@@ -5,14 +5,14 @@
   --paper: #1b1924;
   --paper-raised: #292637;
   --input-bg: #39364c;
-  --primary: #fedf7c;
-  --primary-muted: #fee07c8f;
+  --primary: #f3d369;
+  --primary-muted: #f3d36990;
   --secondary: #8c9df3;
   --text: #f4f3f7;
   --text-secondary: lab(65.6464% 1.53497 -5.42429);
   --text-disabled: #f4f3f7;
   --border: #393644;
-  --hope: #ff0000;
+  --hope: #ff5500;
   --fear: #ff00ff;
   --success: #00ff00;
   --red: #c00c0c;
@@ -174,8 +174,8 @@ main {
   border-radius: 6px;
   background: #f5f3f8;
   color: #211f2d;
-  font-size: 12px;
-  line-height: 1.3;
+  font-size: 14px;
+  line-height: 1.4;
   opacity: 0;
   pointer-events: none;
   visibility: hidden;

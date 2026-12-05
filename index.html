@@ -35,26 +35,26 @@
     <main>
       <section id="stats" class="page active" role="tabpanel">
         <div class="traits">
-          <div class="trait"><h3 data-i18n="trait.agility">Agility</h3><div class="trait-value"><input type="number" value="0" aria-label="Agility Wert" data-tooltip="Sprint, leap, maneuver, dodge, balance, etc." /><button type="button" class="trait-toggle" aria-label="Agility inaktiv" aria-pressed="false" title="Agility aktivieren"></button></div></div>
-          <div class="trait"><h3 data-i18n="trait.strength">Strength</h3><div class="trait-value"><input type="number" value="0" aria-label="Strength Wert" data-tooltip="Lift, smash, grapple, pushing, pulling, etc." /><button type="button" class="trait-toggle" aria-label="Strength inaktiv" aria-pressed="false" title="Strength aktivieren"></button></div></div>
-          <div class="trait"><h3 data-i18n="trait.finesse">Finesse</h3><div class="trait-value"><input type="number" value="0" aria-label="Finesse Wert" data-tooltip="Control, hide, tinker, pick a lock, disarm a trap, sleight of hands, surgery, etc." /><button type="button" class="trait-toggle" aria-label="Finesse inaktiv" aria-pressed="false" title="Finesse aktivieren"></button></div></div>
-          <div class="trait"><h3 data-i18n="trait.instinct">Instinct</h3><div class="trait-value"><input type="number" value="0" aria-label="Instinct Wert" data-tooltip="Perceive, sense, navigate, reading emotions/intentions, detecting, etc." /><button type="button" class="trait-toggle" aria-label="Instinct inaktiv" aria-pressed="false" title="Instinct aktivieren"></button></div></div>
-          <div class="trait"><h3 data-i18n="trait.presence">Presence</h3><div class="trait-value"><input type="number" value="0" aria-label="Presence Wert" data-tooltip="Charm, perform, deceive, persuade, intimidate, inspire, negotiate, etc." /><button type="button" class="trait-toggle" aria-label="Presence inaktiv" aria-pressed="false" title="Presence aktivieren"></button></div></div>
-          <div class="trait"><h3 data-i18n="trait.knowledge">Knowledge</h3><div class="trait-value"><input type="number" value="0" aria-label="Knowledge Wert" data-tooltip="Recall, analyze, comprehend, identify, analyze tactis, decipher, etc." /><button type="button" class="trait-toggle" aria-label="Knowledge inaktiv" aria-pressed="false" title="Knowledge aktivieren"></button></div></div>
-          <div class="trait evasion-trait"><h3 data-i18n="trait.evasion">Evasion</h3><input type="number" value="12" aria-label="Evasion" data-tooltip="The threshold to hit you." /></div>
+          <div class="trait"><h3 data-i18n="trait.agility">Agility</h3><div class="trait-value"><input type="number" value="0" aria-label="Agility Wert" data-i18n-tooltip="tooltips.agility" /><button type="button" class="trait-toggle" aria-label="Agility inaktiv" aria-pressed="false" title="Agility aktivieren"></button></div></div>
+          <div class="trait"><h3 data-i18n="trait.strength">Strength</h3><div class="trait-value"><input type="number" value="0" aria-label="Strength Wert" data-i18n-tooltip="tooltips.strength" /><button type="button" class="trait-toggle" aria-label="Strength inaktiv" aria-pressed="false" title="Strength aktivieren"></button></div></div>
+          <div class="trait"><h3 data-i18n="trait.finesse">Finesse</h3><div class="trait-value"><input type="number" value="0" aria-label="Finesse Wert" data-i18n-tooltip="tooltips.finesse" /><button type="button" class="trait-toggle" aria-label="Finesse inaktiv" aria-pressed="false" title="Finesse aktivieren"></button></div></div>
+          <div class="trait"><h3 data-i18n="trait.instinct">Instinct</h3><div class="trait-value"><input type="number" value="0" aria-label="Instinct Wert" data-i18n-tooltip="tooltips.instinct" /><button type="button" class="trait-toggle" aria-label="Instinct inaktiv" aria-pressed="false" title="Instinct aktivieren"></button></div></div>
+          <div class="trait"><h3 data-i18n="trait.presence">Presence</h3><div class="trait-value"><input type="number" value="0" aria-label="Presence Wert" data-i18n-tooltip="tooltips.presence" /><button type="button" class="trait-toggle" aria-label="Presence inaktiv" aria-pressed="false" title="Presence aktivieren"></button></div></div>
+          <div class="trait"><h3 data-i18n="trait.knowledge">Knowledge</h3><div class="trait-value"><input type="number" value="0" aria-label="Knowledge Wert" data-i18n-tooltip="tooltips.knowledge" /><button type="button" class="trait-toggle" aria-label="Knowledge inaktiv" aria-pressed="false" title="Knowledge aktivieren"></button></div></div>
+          <div class="trait evasion-trait"><h3 data-i18n="trait.evasion">Evasion</h3><input type="number" value="12" aria-label="Evasion" data-i18n-tooltip="tooltips.evasion" /></div>
         </div>
 
         <div class="stats-sections">
           <section class="stats-panel threshold-panel 1-2">
             <div class="section-heading">
               <h3 data-i18n="sections.threshold">Threshold</h3>
-              <button type="button" class="tooltip-trigger" aria-label="Threshold-Hinweis" aria-expanded="false" data-tooltip="If the final damage is at or above the character’s Severe damage threshold, they mark 3 HP. If the final damage is at or above the character’s Major damage threshold but below their Severe damage threshold, they mark 2 HP. If the final damage is below the character’s Major damage threshold, they mark 1 HP. If incoming damage is ever reduced to 0 or less, no HP is marked." data-i18n-aria-label="tooltips.thresholdLabel" data-i18n-tooltip="tooltips.threshold">?</button>
+              <button type="button" class="tooltip-trigger" aria-label="Threshold-Hinweis" aria-expanded="false" data-i18n-aria-label="tooltips.thresholdLabel" data-i18n-tooltip="tooltips.threshold">?</button>
             </div>
             <div class="thresholds">
               <span class="threshhold" data-i18n="labels.minor">Minor</span>
-              <span class="threshold-value"><input type="number" value="0" aria-label="Major threshold" data-i18n-aria-label="fields.minorThreshold" data-tooltip="It is major if the damage ist at or above the threshold value!" data-i18n-tooltip="tooltips.minorThreshold" /></span>
+              <span class="threshold-value"><input type="number" value="0" aria-label="Major threshold" data-i18n-aria-label="fields.minorThreshold" data-i18n-tooltip="tooltips.minorThreshold" /></span>
               <span class="threshhold" data-i18n="labels.major">Major</span>
-              <span class="threshold-value"><input type="number" value="0" aria-label="Severe threshold" data-i18n-aria-label="fields.majorThreshold" data-tooltip="It is severe if the damage ist at or above the threshold value!" data-i18n-tooltip="tooltips.majorThreshold" /></span>
+              <span class="threshold-value"><input type="number" value="0" aria-label="Severe threshold" data-i18n-aria-label="fields.majorThreshold" data-i18n-tooltip="tooltips.majorThreshold" /></span>
               <span class="threshhold" data-i18n="labels.severe">Severe</span>
             </div>
           </section>
@@ -62,15 +62,15 @@
           <section class="stats-panel hope-section 1-2">
             <div class="section-heading hope-heading">
               <h3 data-i18n="sections.hope">Hope</h3>
-              <button type="button" class="tooltip-trigger" aria-label="Hope-Regeln" aria-expanded="false" data-tooltip="Spend a Hope to use an experience or help an ally. Spend 3 Hope to temporarily Distract a target within Close range, giving them a −2 penalty to their Difficulty." data-i18n-aria-label="tooltips.hopeLabel" data-i18n-tooltip="tooltips.hope">?</button>
+              <button type="button" class="tooltip-trigger" aria-label="Hope-Regeln" aria-expanded="false" data-i18n-aria-label="tooltips.hopeLabel" data-i18n-tooltip="tooltips.hope">?</button>
             </div>
-            <div class="track"><span data-i18n="labels.count">Count</span><input class="track-size" type="number" min="1" max="6" value="6" aria-label="Hope maximum" data-i18n-aria-label="fields.hopeMaximum" data-tooltip="Test" title="Test" data-track-size="hope" /><div class="pips hope-pips" data-track="hope" data-count="6"></div><span>Max. available Hope slots</span></div>
+            <div class="track"><span data-i18n="labels.count">Count</span><input class="track-size" type="number" min="1" max="6" value="6" aria-label="Hope maximum" data-i18n-aria-label="fields.hopeMaximum" data-track-size="hope" /><div class="pips hope-pips" data-track="hope" data-count="6"></div><span>Max. available Hope slots</span></div>
           </section>
 
           <section class="stats-panel condition-section 1-2">
             <div class="section-heading">
               <h3 data-i18n="sections.condition">Character Condition</h3>
-              <button type="button" class="tooltip-trigger" aria-label="Character Condition-Hinweis" aria-expanded="false" data-tooltip="Test" data-i18n-aria-label="tooltips.conditionLabel" data-i18n-tooltip="tooltips.condition">?</button>
+              <button type="button" class="tooltip-trigger" aria-label="Character Condition-Hinweis" aria-expanded="false" data-i18n-aria-label="tooltips.conditionLabel" data-i18n-tooltip="tooltips.condition">?</button>
             </div>
             <div class="track armor-track"><span data-i18n="labels.armor">Armor</span><input class="track-size" type="number" min="0" max="12" value="6" aria-label="Armor maximum" data-i18n-aria-label="fields.armorMaximum" data-track-size="armor" /><div class="pips armor-pips" data-track="armor" data-count="6"></div><span data-i18n="labels.armorMaximum">Max. available Armor slots</span></div>
             <div class="track condition-section-track"><span data-i18n="labels.hp">HP</span><input class="track-size" type="number" min="1" max="12" value="6" aria-label="HP maximum" data-i18n-aria-label="fields.hpMaximum" data-track-size="hp" /><div class="pips" data-track="hp" data-count="6"></div><span data-i18n="labels.hpMaximum">Max. available Hit-Point slots</span></div>
@@ -80,7 +80,7 @@
           <section class="stats-panel experiences-section 1-2">
             <div class="section-heading">
               <h3 data-i18n="sections.experiences">Experiences</h3>
-              <button type="button" class="tooltip-trigger" aria-label="Experiences-Hinweis" aria-expanded="false" data-tooltip="Test" data-i18n-aria-label="tooltips.experiencesLabel" data-i18n-tooltip="tooltips.experiences">?</button>
+              <button type="button" class="tooltip-trigger" aria-label="Experiences-Hinweis" aria-expanded="false" data-i18n-aria-label="tooltips.experiencesLabel" data-i18n-tooltip="tooltips.experiences">?</button>
               <button type="button" id="add-experience" class="add-btn add-icon" aria-label="Add experience" title="Add experience" data-i18n-aria-label="buttons.addExperience" data-i18n-title="buttons.addExperience">[+]</button>
             </div>
             <div id="experiences">

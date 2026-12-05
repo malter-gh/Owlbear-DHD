@@ -31,6 +31,7 @@
     "count": "Anzahl",
     "armor": "Rüstung",
     "hp": "Schaden",
+    "hpDice": "TP",
     "stress": "Stress",
     "armorMaximum": "Maximale Rüstungs-Slots",
     "hpMaximum": "Maximale Trefferpunkt-Slots",
@@ -160,10 +161,17 @@
     "hope": "Gib 1 Hope aus, um eine Experience zu nutzen oder einem Verbündeten zu helfen. Gib 3 Hope aus, um ein Ziel in Close-Reichweite vorübergehend abzulenken; seine Schwierigkeit sinkt um 2.",
     "hopeLabel": "Hope-Regeln",
     "condition": "Test",
+    "agility": "Sprinten, springen, manövrieren, ausweichen, balancieren usw.",
+    "strength": "Heben, zerschmettern, ringen, schieben, ziehen usw.",
+    "finesse": "Kontrollieren, verstecken, basteln, Schlösser knacken, Fallen entschärfen, Fingerfertigkeit, operieren usw.",
+    "instinct": "Wahrnehmen, spüren, navigieren, Emotionen oder Absichten lesen, entdecken usw.",
+    "presence": "Bezaubern, auftreten, täuschen, überzeugen, einschüchtern, inspirieren, verhandeln usw.",
+    "knowledge": "Erinnern, analysieren, verstehen, identifizieren, Taktiken analysieren, entschlüsseln usw.",
+    "evasion": "Der Schwellenwert, den ein Angriff erreichen muss, um dich zu treffen.",
     "conditionLabel": "Hinweis zum Charakterzustand",
-    "experiences": "Test",
+    "experiences": "Gib 1 Hope aus, um eine Experience zu nutzen.",
     "experiencesLabel": "Hinweis zu Experiences",
-    "hopePips": "Gib 1 Hope aus, um eine Experience zu nutzen oder einem Verbündeten zu helfen.",
+    "hopePips": "Gib 1 Hope aus, um einem Verbündeten zu helfen, indem du einen 1d6-Vorteilswürfel wirfst, dessen Ergebnis zum Würfelergebnis des Verbündeten addiert wird.",
     "characterCondition": "Test"
   }
 }
