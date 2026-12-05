@@ -1,0 +1,169 @@
+{
+  "tabs": {
+    "character": "Charakter",
+    "stats": "Werte & Eigenschaften",
+    "equipment": "Waffen, Rüstung",
+    "domain": "Domänenkarten",
+    "inventory": "Inventar, Gold"
+  },
+  "mode": {
+    "active": "Würfelmodus",
+    "passive": "Editiermodus",
+    "activeAria": "Inventarmodus: {mode}",
+    "activeTitle": "Modus: {mode}",
+    "ariaLabel": "Inventory mode: {mode}",
+    "title": "Mode: {mode}"
+  },
+  "trait": {
+    "agility": "Beweglichkeit",
+    "strength": "Stärke",
+    "finesse": "Finesse",
+    "instinct": "Instinkt",
+    "presence": "Präsenz",
+    "knowledge": "Wissen",
+    "evasion": "Ausweichen"
+  },
+  "labels": {
+    "language": "Sprache",
+    "minor": "Gering",
+    "major": "Schwer",
+    "severe": "Kritisch",
+    "count": "Anzahl",
+    "armor": "Rüstung",
+    "hp": "Schaden",
+    "stress": "Stress",
+    "armorMaximum": "Maximale Rüstungs-Slots",
+    "hpMaximum": "Maximale Trefferpunkt-Slots",
+    "stressMaximum": "Maximale Stress-Slots"
+  },
+  "buttons": {
+    "settings": "Einstellungen",
+    "roll": "Würfeln",
+    "addExperience": "Experience hinzufügen",
+    "deleteExperience": "Experience entfernen",
+    "checkConnection": "Verbindung prüfen",
+    "testRoll": "1d12-Testwurf",
+    "exportJson": "JSON exportieren",
+    "importJson": "JSON importieren"
+  },
+  "app": {
+    "title": "Daggerheart Dashboard"
+  },
+  "sections": {
+    "language": "Sprache",
+    "threshold": "Schadensschwellen",
+    "hope": "Hoffnung",
+    "condition": "Charakterzustand",
+    "experiences": "Erfahrungen",
+    "dicePlus": "Dice+",
+    "jsonImportExport": "JSON-Import / -Export",
+    "settings": "Einstellungen"
+  },
+  "info": {
+    "exportImport": "Exportiere gespeicherte Felder oder importiere eine zuvor exportierte JSON-Datei."
+  },
+  "fields": {
+    "language": "Sprache",
+    "minorThreshold": "Major-Schwelle",
+    "majorThreshold": "Severe-Schwelle",
+    "hopeMaximum": "Hope-Maximum",
+    "armorMaximum": "Rüstungsmaximum",
+    "hpMaximum": "TP-Maximum",
+    "stressMaximum": "Stressmaximum",
+    "experience": "Experience",
+    "evasion": "Ausweichen",
+    "tooltipTest": "Test"
+  },
+  "traits": {
+    "agility": "Agility",
+    "strength": "Stärke",
+    "finesse": "Finesse",
+    "instinct": "Instinkt",
+    "presence": "Präsenz",
+    "knowledge": "Wissen",
+    "evasion": "Ausweichen",
+    "selected": "{name} ausgewählt{adjustment}",
+    "inactive": "{name} inaktiv",
+    "activate": "{name} auswählen",
+    "value": "{name}-Wert",
+    "selectWithAdjustment": "{name} auswählen{adjustment}",
+    "rollDescription": "{name} ({value})",
+    "rollDescriptionAdv": "{name} ({value}) [Adv.]",
+    "rollDescriptionDis": "{name} ({value}) [Dis.]",
+    "rollDescriptionExperience": "{name} ({value}) + {experiences}",
+    "rollDescriptionAdvExperience": "{name} ({value}) [Adv.] + {experiences}",
+    "rollDescriptionDisExperience": "{name} ({value}) [Dis.] + {experiences}",
+    "experienceEntry": "{name} ({value})",
+    "separator": " + ",
+    "experienceActive": "{name} aktiv",
+    "experiencePassive": "{name} passiv",
+    "experienceToggleActivate": "{name} aktivieren",
+    "experienceToggleDeactivate": "{name} deaktivieren",
+    "adjustmentBonus": ", +1d6",
+    "adjustmentPenalty": ", −1d6",
+    "roll": "{name} würfeln",
+    "selectWithValue": "{name} ({value})",
+    "advantage": "[Adv.]",
+    "disadvantage": "[Dis.]",
+    "experienceBonus": "+ {name} ({value})",
+    "experienceList": "+ {items}"
+  },
+  "experience": {
+    "active": "aktiv",
+    "passive": "passiv",
+    "activate": "{name} aktivieren",
+    "deactivate": "{name} deaktivieren"
+  },
+  "status": {
+    "ready": "Bereit.",
+    "dicePlusConnecting": "Verbinde mit Dice+ im Raum …",
+    "dicePlusReady": "Dice+ ist in diesem Owlbear-Rodeo-Raum bereit.",
+    "dicePlusUnavailable": "Dice+ wurde nicht gefunden. Aktiviere Dice+ im selben Raum und prüfe erneut.",
+    "dicePlusWaiting": "Warte auf Dice+ im Raum …",
+    "dicePlusChecking": "Prüfe, ob Dice+ im Raum bereit ist …",
+    "dicePlusNotReady": "Dice+ ist nicht bereit. Öffne die Einstellungen und prüfe die Verbindung.",
+    "waitForCurrentRoll": "Warte, bis der aktuelle Dice+-Wurf abgeschlossen ist.",
+    "invalidRollValues": "Trait- oder Experience-Wert ist keine gültige Zahl.",
+    "resultReceived": "Ergebnis empfangen",
+    "rollFailed": "Wurf fehlgeschlagen",
+    "connectionFailed": "Dice+-Verbindung fehlgeschlagen: {error}",
+    "rollSendFailed": "Der Würfelwurf konnte nicht an Dice+ gesendet werden: {error}",
+    "rollTimedOut": "{label}: Zeitüberschreitung beim Warten auf Dice+. Prüfe die Verbindung und versuche es erneut.",
+    "rollInProgress": "{label} wird über Dice+ gewürfelt …",
+    "rollFinished": "Wurf abgeschlossen.",
+    "rollWithoutResult": "Wurf empfangen, aber ohne Ergebniswert.",
+    "dicePlusRollFailed": "Dice+ konnte den Wurf nicht ausführen.",
+    "dicePlusTestRollFailed": "Dice+ konnte den Testwurf nicht ausführen.",
+    "obrConnecting": "Verbinde mit Owlbear Rodeo …",
+    "obrReadingPlayer": "OBR verbunden. Lese Spielerinformationen …",
+    "obrPlayerFailed": "OBR-Spielerdaten konnten nicht gelesen werden: {error}",
+    "traitRollFailed": "Trait-Wurf fehlgeschlagen: {error}"
+  },
+  "errors": {
+    "unsupportedJson": "Nicht unterstütztes JSON-Format.",
+    "jsonImportSuccess": "JSON erfolgreich importiert.",
+    "jsonExportSuccess": "JSON-Export heruntergeladen.",
+    "jsonImportFailed": "Import fehlgeschlagen: {error}"
+  },
+  "roll": {
+    "withHope": " mit HOFFNUNG",
+    "withFear": " mit ANGST",
+    "criticalSuccess": " KRITISCHER ERFOLG",
+    "testLabel": "1d12-Testwurf",
+    "testDescription": "Testwurf"
+  },
+  "tooltips": {
+    "threshold": "Liegt der endgültige Schaden mindestens auf der Severe-Schwelle, markiert der Charakter 3 TP. Liegt er mindestens auf der Major-Schwelle, aber unter der Severe-Schwelle, markiert er 2 TP. Liegt er unter der Major-Schwelle, markiert er 1 TP. Wird eingehender Schaden auf 0 oder weniger reduziert, wird kein TP markiert.",
+    "thresholdLabel": "Hinweis zu Schadensgrenzen",
+    "minorThreshold": "Major beginnt ab diesem Schwellenwert.",
+    "majorThreshold": "Severe beginnt ab diesem Schwellenwert.",
+    "hope": "Gib 1 Hope aus, um eine Experience zu nutzen oder einem Verbündeten zu helfen. Gib 3 Hope aus, um ein Ziel in Close-Reichweite vorübergehend abzulenken; seine Schwierigkeit sinkt um 2.",
+    "hopeLabel": "Hope-Regeln",
+    "condition": "Test",
+    "conditionLabel": "Hinweis zum Charakterzustand",
+    "experiences": "Test",
+    "experiencesLabel": "Hinweis zu Experiences",
+    "hopePips": "Gib 1 Hope aus, um eine Experience zu nutzen oder einem Verbündeten zu helfen.",
+    "characterCondition": "Test"
+  }
+}

@@ -1,0 +1,169 @@
+{
+  "tabs": {
+    "character": "Character",
+    "stats": "Traits & Stats",
+    "equipment": "Weapons, Armor",
+    "domain": "Domain Cards",
+    "inventory": "Inventory, Gold"
+  },
+  "mode": {
+    "active": "Dice mode",
+    "passive": "Edit mode",
+    "ariaLabel": "Inventory mode: {mode}",
+    "title": "Mode: {mode}",
+    "activeAria": "Inventarmodus: {mode}",
+    "activeTitle": "Modus: {mode}"
+  },
+  "trait": {
+    "agility": "Agility",
+    "strength": "Strength",
+    "finesse": "Finesse",
+    "instinct": "Instinct",
+    "presence": "Presence",
+    "knowledge": "Knowledge",
+    "evasion": "Evasion"
+  },
+  "labels": {
+    "language": "Language",
+    "minor": "Minor",
+    "major": "Major",
+    "severe": "Severe",
+    "count": "Count",
+    "armor": "Armor",
+    "hp": "DMG",
+    "stress": "Stress",
+    "armorMaximum": "Max. available Armor slots",
+    "hpMaximum": "Max. available Hit-Point slots",
+    "stressMaximum": "Max. available Stress slots"
+  },
+  "buttons": {
+    "settings": "Settings",
+    "roll": "Roll",
+    "addExperience": "Add experience",
+    "deleteExperience": "Delete experience",
+    "checkConnection": "Check connection",
+    "testRoll": "1d12 test roll",
+    "exportJson": "Export JSON",
+    "importJson": "Import JSON"
+  },
+  "app": {
+    "title": "Daggerheart Dashboard"
+  },
+  "sections": {
+    "language": "Language",
+    "threshold": "Threshold",
+    "hope": "Hope",
+    "condition": "Character Condition",
+    "experiences": "Experiences",
+    "dicePlus": "Dice+",
+    "jsonImportExport": "JSON Import / Export",
+    "settings": "Settings"
+  },
+  "info": {
+    "exportImport": "Export the saved field entries or import a previously exported JSON file."
+  },
+  "traits": {
+    "selected": "{name} selected{adjustment}",
+    "inactive": "{name} inactive",
+    "activate": "Activate {name}",
+    "adjustmentBonus": ", +1d6",
+    "adjustmentPenalty": ", −1d6",
+    "roll": "Roll {name}",
+    "selectWithValue": "{name} ({value})",
+    "advantage": "[Adv.]",
+    "disadvantage": "[Dis.]",
+    "experienceBonus": "+ {name} ({value})",
+    "agility": "Agility",
+    "strength": "Stärke",
+    "finesse": "Finesse",
+    "instinct": "Instinkt",
+    "presence": "Präsenz",
+    "knowledge": "Wissen",
+    "evasion": "Ausweichen",
+    "value": "{name}-Wert",
+    "selectWithAdjustment": "{name} auswählen{adjustment}",
+    "rollDescription": "{name} ({value})",
+    "rollDescriptionAdv": "{name} ({value}) [Adv.]",
+    "rollDescriptionDis": "{name} ({value}) [Dis.]",
+    "rollDescriptionExperience": "{name} ({value}) + {experiences}",
+    "rollDescriptionAdvExperience": "{name} ({value}) [Adv.] + {experiences}",
+    "rollDescriptionDisExperience": "{name} ({value}) [Dis.] + {experiences}",
+    "experienceEntry": "{name} ({value})",
+    "separator": " + ",
+    "experienceActive": "{name} aktiv",
+    "experiencePassive": "{name} passiv",
+    "experienceToggleActivate": "{name} aktivieren",
+    "experienceToggleDeactivate": "{name} deaktivieren",
+    "experienceList": "+ {items}"
+  },
+  "fields": {
+    "language": "Language",
+    "minorThreshold": "Major threshold",
+    "majorThreshold": "Severe threshold",
+    "hopeMaximum": "Hope maximum",
+    "armorMaximum": "Armor maximum",
+    "hpMaximum": "HP maximum",
+    "stressMaximum": "Stress maximum",
+    "experience": "Experience",
+    "evasion": "Evasion",
+    "tooltipTest": "Test"
+  },
+  "tooltips": {
+    "threshold": "If the final damage is at or above the character’s Severe damage threshold, they mark 3 HP. If the final damage is at or above the character’s Major damage threshold but below their Severe damage threshold, they mark 2 HP. If the final damage is below the character’s Major damage threshold, they mark 1 HP. If incoming damage is ever reduced to 0 or less, no HP is marked.",
+    "thresholdLabel": "Damage thresholds help",
+    "minorThreshold": "Major starts at this threshold.",
+    "majorThreshold": "Severe starts at this threshold.",
+    "hope": "Spend a Hope to use an experience or help an ally. Spend 3 Hope to temporarily Distract a target within Close range, giving them a −2 penalty to their Difficulty.",
+    "hopeLabel": "Hope rules",
+    "characterCondition": "Test",
+    "conditionLabel": "Character condition help",
+    "experiences": "Test",
+    "experiencesLabel": "Experiences help",
+    "hopePips": "Spend a Hope to use an experience or help an ally.",
+    "condition": "Test"
+  },
+  "status": {
+    "ready": "Ready.",
+    "dicePlusConnecting": "Connecting to Dice+ in the room…",
+    "dicePlusReady": "Dice+ is ready in this Owlbear Rodeo room.",
+    "dicePlusUnavailable": "Dice+ was not found. Activate Dice+ in the same room and check again.",
+    "dicePlusWaiting": "Waiting for Dice+ in the room…",
+    "dicePlusChecking": "Checking whether Dice+ is ready in the room…",
+    "dicePlusNotReady": "Dice+ is not ready. Open Settings and check the connection.",
+    "waitForCurrentRoll": "Wait for the current Dice+ roll to finish.",
+    "invalidRollValues": "The trait or experience value is not a valid number.",
+    "resultReceived": "Result received",
+    "rollFailed": "Roll failed",
+    "connectionFailed": "Dice+ connection failed: {error}",
+    "rollSendFailed": "The roll could not be sent to Dice+: {error}",
+    "rollTimedOut": "{label}: Timed out waiting for Dice+. Check the connection and try again.",
+    "rollInProgress": "{label} rolling with Dice+…",
+    "rollFinished": "Roll finished.",
+    "rollWithoutResult": "Roll received, but without a result value.",
+    "dicePlusRollFailed": "Dice+ could not execute the roll.",
+    "dicePlusTestRollFailed": "Dice+ could not execute the test roll.",
+    "obrConnecting": "Connecting to Owlbear Rodeo…",
+    "obrReadingPlayer": "OBR connected. Reading player information…",
+    "obrPlayerFailed": "Could not read OBR player information: {error}",
+    "traitRollFailed": "Trait roll failed: {error}"
+  },
+  "roll": {
+    "withHope": " with HOPE",
+    "withFear": " with FEAR",
+    "criticalSuccess": " CRITICAL SUCCESS",
+    "testLabel": "1d12 test roll",
+    "testDescription": "Test roll"
+  },
+  "experience": {
+    "active": "active",
+    "passive": "passive",
+    "activate": "Activate {name}",
+    "deactivate": "Deactivate {name}"
+  },
+  "errors": {
+    "unsupportedJson": "Unsupported JSON format.",
+    "jsonImportSuccess": "JSON imported successfully.",
+    "jsonExportSuccess": "JSON export downloaded.",
+    "jsonImportFailed": "Import failed: {error}"
+  }
+}

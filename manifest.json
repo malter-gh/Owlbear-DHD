@@ -1,0 +1,13 @@
+{
+  "name": "Daggerheart Dashboard",
+  "version": "0.1.0",
+  "manifest_version": 1,
+  "description": "Interaktives Daggerheart Dashboard für Owlbear Rodeo.",
+  "action": {
+    "title": "Daggerheart Dashboard",
+    "icon": "/icon.png",
+    "popover": "/index.html",
+    "width": 720,
+    "height": 600
+  }
+}
