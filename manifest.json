@@ -5,8 +5,8 @@
   "description": "Interaktives Daggerheart Dashboard für Owlbear Rodeo.",
   "action": {
     "title": "Daggerheart Dashboard",
-    "icon": "https://malter-gh.github.io/Owlbear-DHD/icon.png",
-    "popover": "https://malter-gh.github.io/Owlbear-DHD/index.html",
+    "icon": "/icon.png",
+    "popover": "/index.html",
     "width": 720,
     "height": 600
   }
