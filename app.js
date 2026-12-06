@@ -14,7 +14,26 @@ tabs.forEach((tab) => {
 });
 
 await initializeLocalization();
-window.addEventListener("locale-changed", updateInventoryMode);
+window.addEventListener("locale-changed", () => {
+  updateInventoryMode();
+  if (typeof renderDomainCards === "function") renderDomainCards();
+});
+
+document.querySelectorAll("[data-equipment-tab]").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    const selected = tab.dataset.equipmentTab;
+    document.querySelectorAll("[data-equipment-tab]").forEach((item) => {
+      const active = item === tab;
+      item.classList.toggle("active", active);
+      item.setAttribute("aria-selected", String(active));
+    });
+    document.querySelectorAll("[data-equipment-panel]").forEach((panel) => {
+      const active = panel.dataset.equipmentPanel === selected;
+      panel.classList.toggle("active", active);
+      panel.hidden = !active;
+    });
+  });
+});
 
 document.getElementById("settings-tab").addEventListener("click", () => {
   tabs.forEach((tab) => tab.classList.remove("active"));
@@ -28,9 +47,6 @@ const traitRollButton = document.getElementById("trait-roll");
 const sheetRollDescription = document.getElementById("sheet-roll-description");
 let lastRollSummary = "";
 
-function setSheetStatusTone(outcome) {
-  document.documentElement.dataset.rollOutcome = outcome;
-}
 const fieldTooltip = document.createElement("div");
 fieldTooltip.className = "field-tooltip";
 fieldTooltip.setAttribute("role", "tooltip");
@@ -71,17 +87,32 @@ function clearSelectedTrait(traitKey) {
 
 function updateTraitRollButton() {
   if (!traitRollButton) return;
-  traitRollButton.disabled = inventoryModeButton.dataset.mode !== "active" || !getSelectedTrait();
+  const hasDamageSelection = Boolean(document.querySelector('.weapon-dice .weapon-roll-toggle[aria-pressed="true"]'));
+  traitRollButton.disabled = inventoryModeButton.dataset.mode !== "active" || (!getSelectedTrait() && !hasDamageSelection);
 }
 
 function updateRollDescription() {
-  if (!lastRollSummary) setSheetStatusTone("neutral");
   if (lastRollSummary) {
     sheetRollDescription.textContent = lastRollSummary;
     return;
   }
   if (inventoryModeButton.dataset.mode !== "active") {
     sheetRollDescription.textContent = "";
+    return;
+  }
+  const activeDamageButton = document.querySelector('.weapon-dice .weapon-roll-toggle[aria-pressed="true"]');
+  if (activeDamageButton) {
+    const weaponSlot = activeDamageButton.closest(".weapon-slot");
+    const notation = weaponSlot.querySelector('input[data-equipment-field$="damage-dice"]')?.value.trim() || "";
+    const proficiency = document.querySelectorAll(".proficiency-pips .pip.on").length;
+    const notationMatch = notation.match(/^(\d*)d(\d+)(.*)$/i);
+    const displayedDiceCount = notationMatch ? Number(notationMatch[1] || 1) * proficiency : 0;
+    const criticalBonus = activeDamageButton.dataset.selection === "critical" && notationMatch
+      ? displayedDiceCount * Number(notationMatch[2])
+      : 0;
+    sheetRollDescription.textContent = notationMatch && proficiency > 0
+      ? `${displayedDiceCount}d${notationMatch[2]}${notationMatch[3]}${criticalBonus ? `+${criticalBonus}` : ""}`
+      : notation;
     return;
   }
   const trait = getSelectedTrait();
@@ -130,6 +161,26 @@ function updateInventoryMode() {
   inventoryModeButton.title = t("mode.title", { mode: t(`mode.${modeKey}`) });
   if (traitRollButton) traitRollButton.hidden = !isActive;
   document.getElementById("add-experience").hidden = isActive;
+  const selectedTraitKey = getSelectedTrait()?.querySelector("h3").dataset.i18n?.replace("trait.", "");
+  const damageDiceSelected = document.querySelector('.weapon-dice .weapon-roll-toggle[aria-pressed="true"]');
+  const selectedWeaponTraitButton = Array.from(document.querySelectorAll(".weapon-trait .weapon-roll-toggle"))
+    .find((button) => button.getAttribute("aria-pressed") === "true");
+  document.querySelectorAll(".weapon-trait").forEach((field) => {
+    const button = field.querySelector(".weapon-roll-toggle");
+    const traitKey = field.querySelector("select")?.value;
+    if (button) {
+      const isPressed = !damageDiceSelected && (button === selectedWeaponTraitButton
+        || (!selectedWeaponTraitButton && Boolean(traitKey) && traitKey === selectedTraitKey));
+      button.disabled = !isActive || !traitKey || (Boolean(damageDiceSelected) && !button.matches('[aria-pressed="true"]'));
+      button.setAttribute("aria-pressed", String(isPressed));
+    }
+  });
+  const selectedWeaponTrait = document.querySelector('.weapon-trait .weapon-roll-toggle[aria-pressed="true"]');
+  const selectedExperience = document.querySelector('.experience-toggle[aria-pressed="true"]');
+  document.querySelectorAll(".weapon-dice .weapon-roll-toggle, .weapon-trait .weapon-roll-toggle").forEach((button) => {
+    button.disabled = !isActive || (Boolean(selectedExperience) && !button.matches('[aria-pressed="true"]'))
+      || (Boolean(selectedWeaponTrait) && !button.matches('[aria-pressed="true"]'));
+  });
   document.querySelectorAll('input[type="number"]').forEach((input) => {
     input.readOnly = isActive;
     input.disabled = false;
@@ -149,10 +200,11 @@ function updateInventoryMode() {
       }
     }
   });
-  document.querySelectorAll('input[type="text"], .delete-experience, #add-experience').forEach((control) => {
-    control.disabled = isActive;
-    control.classList.toggle("dicemode", isActive);
-  });
+  document.querySelectorAll('input[type="text"], .delete-experience, #add-experience, [data-equipment-field]')
+    .forEach((control) => {
+      control.disabled = isActive;
+      control.classList.toggle("dicemode", isActive);
+    });
   document.querySelectorAll(".delete-experience").forEach((button) => {
     button.hidden = isActive;
   });
@@ -160,6 +212,10 @@ function updateInventoryMode() {
     row.classList.toggle("dicemode", isActive);
   });
   updateExperienceToggles(isActive);
+  document.querySelectorAll(".proficiency-pips .pip").forEach((control) => {
+    control.disabled = isActive;
+    control.setAttribute("aria-disabled", String(isActive));
+  });
   document.querySelectorAll(".track").forEach((track) => {
     track.classList.toggle("dicemode", isActive);
     const label = track.querySelector(":scope > span");
@@ -170,6 +226,19 @@ function updateInventoryMode() {
       const trackName = track.querySelector(".track-size")?.dataset.trackSize;
       if (trackName === "hope") label.textContent = t("labels.count");
       else if (["armor", "hp", "stress"].includes(trackName)) label.textContent = t(`labels.${trackName}`);
+    }
+  });
+  document.querySelectorAll(".weapon-trait").forEach((field) => {
+    const traitKey = field.querySelector("select")?.value;
+    const selectedTrait = getSelectedTrait();
+    const selectedTraitKey = selectedTrait?.querySelector("h3").dataset.i18n?.replace("trait.", "");
+    const sourceToggle = selectedTrait?.querySelector(".trait-toggle");
+    const button = field.querySelector(".weapon-roll-toggle");
+    const isSelected = Boolean(traitKey) && traitKey === selectedTraitKey;
+    if (button) {
+      button.setAttribute("aria-pressed", String(isSelected));
+      button.classList.toggle("roll-bonus", isSelected && sourceToggle?.dataset.rollAdjustment === "bonus");
+      button.classList.toggle("roll-penalty", isSelected && sourceToggle?.dataset.rollAdjustment === "penalty");
     }
   });
   document.querySelectorAll(".trait").forEach((trait) => {
@@ -204,11 +273,141 @@ function updateInventoryMode() {
 
 inventoryModeButton.addEventListener("click", () => {
   inventoryModeButton.dataset.mode = inventoryModeButton.dataset.mode === "active" ? "passive" : "active";
+  document.body.classList.toggle("edit-mode", inventoryModeButton.dataset.mode === "passive");
+  addDomainCardCard.hidden = inventoryModeButton.dataset.mode !== "passive";
   updateInventoryMode();
   saveSheet();
 });
 
 updateInventoryMode();
+document.body.classList.toggle("edit-mode", inventoryModeButton.dataset.mode === "passive");
+
+const domainCardList = document.querySelector(".domain-card-list");
+const domainCardsStorageKey = "daggerheart-domain-cards-v1";
+const addDomainCardCard = document.createElement("button");
+addDomainCardCard.type = "button";
+addDomainCardCard.id = "add-domain-card";
+addDomainCardCard.className = "domain-card domain-card-add";
+addDomainCardCard.dataset.i18n = "domainCards.add";
+addDomainCardCard.textContent = t("domainCards.add");
+addDomainCardCard.hidden = inventoryModeButton.dataset.mode !== "passive";
+domainCardList.after(addDomainCardCard);
+const escapeHtml = (value) => String(value).replace(/[&<>\"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[character]);
+const domainKeys = ["arcana", "blade", "bone", "codex", "dread", "grace", "midnight", "sage", "splendor", "valor"];
+const domainTypeKeys = ["ability", "spell", "grimoire"];
+function domainTypeKey(value) {
+  return domainTypeKeys.find((key) => key === value || t(`domainCards.types.${key}`) === value) || "";
+}
+function domainTypeLabel(value) {
+  const key = domainTypeKey(value);
+  return key ? t(`domainCards.types.${key}`) : value;
+}
+function domainKey(value) {
+  return domainKeys.find((key) => key === value || t(`domainCards.domains.${key}`) === value) || "";
+}
+function domainLabel(value) {
+  const key = domainKey(value);
+  return key ? t(`domainCards.domains.${key}`) : value;
+}
+function readDomainCards() {
+  const stored = JSON.parse(localStorage.getItem(domainCardsStorageKey) || "null");
+  if (Array.isArray(stored)) return stored;
+  return Array.from(domainCardList.querySelectorAll(".domain-card")).map((card) => ({
+    name: card.querySelector(".domain-card-title").textContent,
+    level: card.querySelector(".domain-card-level").textContent.match(/\d+/)?.[0] || "1",
+    domain: domainKey(card.querySelector(".domain-card-meta-left").textContent),
+    property: domainTypeKey(card.querySelector(".domain-card-meta-center").textContent),
+    cost: card.querySelector(".domain-card-cost").textContent.trim().split(/\s+/)[0],
+    description: Array.from(card.querySelectorAll(".domain-card-content p")).map((paragraph) => paragraph.textContent).join("\n\n"),
+  }));
+}
+let domainCards = readDomainCards();
+function saveDomainCards() {
+  localStorage.setItem(domainCardsStorageKey, JSON.stringify(domainCards));
+}
+function renderDomainCards() {
+  domainCardList.replaceChildren();
+  domainCards.forEach((card, index) => {
+    const article = document.createElement("article");
+    const cardDomainKey = domainKey(card.domain);
+    article.className = `domain-card${cardDomainKey ? ` domain-${cardDomainKey}` : ""}`;
+    article.classList.add("collapsed");
+    article.innerHTML = `
+      <header class="domain-card-header" role="button" tabindex="0" aria-expanded="false">
+        <div class="domain-card-title-row"><h3 class="domain-card-title">${escapeHtml(card.name)}</h3><span class="domain-card-level">${t("domainCards.levelLabel", { level: escapeHtml(card.level) })}</span></div>
+        <div class="domain-card-meta"><span class="domain-card-meta-left">${escapeHtml(domainLabel(card.domain))}</span><span class="domain-card-separator" aria-hidden="true">◆</span><span class="domain-card-meta-center">${escapeHtml(domainTypeLabel(card.property))}</span><span class="domain-card-separator" aria-hidden="true">◆</span><span class="domain-card-cost">${escapeHtml(card.cost)} <span class="domain-card-lightning" aria-label="${t("domainCards.recallCost")}" title="${t("domainCards.recallCost")}">ϟ</span></span></div>
+      </header>
+      <div class="domain-card-content">${String(card.description).split(/\n\s*\n/).map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join("")}</div>
+      <div class="domain-card-edit-fields">
+        <div class="domain-card-edit-title-row">
+          <label>${t("domainCards.name")}<input data-field="name" aria-label="${t("domainCards.name")}" value="${escapeHtml(card.name)}"></label>
+          <label>${t("domainCards.level")}<input type="number" data-field="level" aria-label="${t("domainCards.level")}" value="${escapeHtml(card.level)}"></label>
+        </div>
+        <div class="domain-card-edit-row">
+          <label>${t("domainCards.domain")}<select data-field="domain" aria-label="${t("domainCards.domain")}">${domainKeys.map((key) => `<option value="${key}"${domainKey(card.domain) === key ? " selected" : ""}>${escapeHtml(t(`domainCards.domains.${key}`))}</option>`).join("")}</select></label>
+          <label>${t("domainCards.type")}<select data-field="property" aria-label="${t("domainCards.type")}">${domainTypeKeys.map((key) => `<option value="${key}"${domainTypeKey(card.property) === key ? " selected" : ""}>${escapeHtml(t(`domainCards.types.${key}`))}</option>`).join("")}</select></label>
+          <label class="domain-card-cost-label"><span><span class="domain-card-lightning" aria-hidden="true">ϟ</span> ${t("domainCards.cost")}</span><input type="number" data-field="cost" aria-label="${t("domainCards.cost")}" value="${escapeHtml(card.cost)}"></label>
+        </div>
+        <div class="domain-card-description-row">
+          <label class="domain-card-description-label">${t("domainCards.description")}<textarea data-field="description" aria-label="${t("domainCards.description")}">${escapeHtml(card.description)}</textarea></label>
+          <div class="domain-card-edit-controls"><button type="button" data-move="up" aria-label="${t("domainCards.moveUp")}" title="${t("domainCards.moveUp")}">↑</button><button type="button" class="domain-card-delete delete-experience" aria-label="${t("domainCards.delete")}" title="${t("domainCards.delete")}">✕</button><button type="button" data-move="down" aria-label="${t("domainCards.moveDown")}" title="${t("domainCards.moveDown")}">↓</button></div>
+        </div>
+      </div>`;
+    const cardHeader = article.querySelector(".domain-card-header");
+    const toggleDescription = () => {
+      if (document.body.classList.contains("edit-mode")) return;
+      const expanded = article.classList.toggle("collapsed");
+      cardHeader.setAttribute("aria-expanded", String(!expanded));
+    };
+    cardHeader.addEventListener("click", toggleDescription);
+    cardHeader.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      toggleDescription();
+    });
+    article.querySelectorAll("[data-field]").forEach((input) => {
+      const updateCardField = () => {
+        domainCards[index][input.dataset.field] = input.value;
+        saveDomainCards();
+        renderDomainCardView(article, domainCards[index]);
+      };
+      input.addEventListener("input", updateCardField);
+      input.addEventListener("change", updateCardField);
+    });
+    article.querySelector(".domain-card-delete").addEventListener("click", () => {
+      if (!confirm(t("domainCards.confirmDelete", { name: domainCards[index].name }))) return;
+      domainCards.splice(index, 1); saveDomainCards(); renderDomainCards();
+    });
+    article.querySelectorAll("[data-move]").forEach((button) => button.addEventListener("click", () => {
+      const target = index + (button.dataset.move === "up" ? -1 : 1);
+      if (target < 0 || target >= domainCards.length) return;
+      [domainCards[index], domainCards[target]] = [domainCards[target], domainCards[index]];
+      saveDomainCards(); renderDomainCards();
+    }));
+    domainCardList.append(article);
+  });
+  addDomainCardCard.hidden = inventoryModeButton.dataset.mode !== "passive";
+  addDomainCardCard.textContent = `+ ${t("domainCards.add")}`;
+  domainCardList.append(addDomainCardCard);
+}
+function renderDomainCardView(article, card) {
+  article.querySelector(".domain-card-title").textContent = card.name;
+  article.querySelector(".domain-card-level").textContent = t("domainCards.levelLabel", { level: card.level });
+  const cardDomainKey = domainKey(card.domain);
+  article.className = `domain-card${cardDomainKey ? ` domain-${cardDomainKey}` : ""}`;
+  article.querySelector(".domain-card-meta-left").textContent = domainLabel(card.domain);
+  article.querySelector(".domain-card-meta-center").textContent = domainTypeLabel(card.property);
+  article.querySelector(".domain-card-cost").firstChild.textContent = `${card.cost} `;
+  article.querySelector(".domain-card-header").setAttribute("aria-label", card.name);
+  article.querySelector(".domain-card-content").replaceChildren(...String(card.description).split(/\n\s*\n/).map((text) => {
+    const paragraph = document.createElement("p"); paragraph.textContent = text; return paragraph;
+  }));
+}
+addDomainCardCard.addEventListener("click", () => {
+  domainCards.push({ name: t("domainCards.newCard"), level: "1", domain: "", property: "", cost: "0", description: "" });
+  saveDomainCards(); renderDomainCards();
+});
+renderDomainCards();
 
 document.addEventListener("click", (event) => {
   const trigger = event.target.closest("[data-tooltip]");
@@ -256,9 +455,11 @@ function getSheetData() {
   }));
   const traits = Array.from(document.querySelectorAll(".trait-toggle")).map((toggle) => ({
     id: toggle.closest(".trait").querySelector("h3").dataset.i18n?.replace("trait.", "") || null,
-    selected: toggle.getAttribute("aria-pressed") === "true",
-    adjustment: toggle.getAttribute("data-roll-adjustment") || "none",
   }));
+  const equipmentFields = Object.fromEntries(
+    Array.from(document.querySelectorAll("[data-equipment-field]"))
+      .map((field) => [field.dataset.equipmentField, field.value]),
+  );
   const experienceRows = Array.from(document.querySelectorAll("#experiences .experience")).map((row) => ({
     name: row.querySelector('input[type="text"]').value,
     value: row.querySelector('input[type="number"]').value,
@@ -267,6 +468,7 @@ function getSheetData() {
   return {
     version: 1,
     fields,
+    equipmentFields,
     tracks,
     traits,
     experienceRows,
@@ -316,6 +518,13 @@ function restoreSheet(data = null) {
       }
     }
 
+    if (saved.equipmentFields && typeof saved.equipmentFields === "object") {
+      document.querySelectorAll("[data-equipment-field]").forEach((field) => {
+        const value = saved.equipmentFields[field.dataset.equipmentField];
+        if (typeof value === "string") field.value = value;
+      });
+    }
+
     if (Array.isArray(saved.experienceRows)) {
       experiences.replaceChildren();
       saved.experienceRows.forEach(({ name = "", value = "0" }) => {
@@ -334,16 +543,15 @@ function restoreSheet(data = null) {
     document.querySelectorAll(".trait-toggle").forEach((toggle, index) => {
       const traitId = toggle.closest(".trait").querySelector("h3").dataset.i18n?.replace("trait.", "");
       const savedTrait = traitsById.get(traitId) ?? saved.traits?.[index];
-      toggle.setAttribute("aria-pressed", String(savedTrait?.selected === true));
-      const adjustment = ["none", "bonus", "penalty"].includes(savedTrait?.adjustment)
-        ? savedTrait.adjustment
-        : "none";
-      toggle.setAttribute("data-roll-adjustment", adjustment);
+      toggle.setAttribute("aria-pressed", "false");
+      toggle.setAttribute("data-roll-adjustment", "none");
     });
     if (saved.mode === "active" || saved.mode === "passive") {
       inventoryModeButton.dataset.mode = saved.mode;
     }
     updateInventoryMode();
+    document.body.classList.toggle("edit-mode", inventoryModeButton.dataset.mode === "passive");
+    addDomainCardCard.hidden = inventoryModeButton.dataset.mode !== "passive";
 
     if (Array.isArray(saved.tracks)) {
       const legacyTracks = saved.tracks.every((entry) => Array.isArray(entry));
@@ -368,11 +576,51 @@ function restoreSheet(data = null) {
 }
 
 traitRollButton?.addEventListener("click", () => {
+  const activeDamageButton = document.querySelector('.weapon-dice .weapon-roll-toggle[aria-pressed="true"]');
+  if (activeDamageButton) {
+    const weaponSlot = activeDamageButton.closest(".weapon-slot");
+    const notationInput = weaponSlot.querySelector('input[data-equipment-field$="damage-dice"]');
+    const notation = notationInput?.value.trim() || "";
+    const proficiency = document.querySelectorAll(".proficiency-pips .pip.on").length;
+    const match = notation.match(/^([0-9]*)d([0-9]+)(.*)$/i);
+    if (!match || proficiency < 1) {
+      sheetRollDescription.textContent = "Damage Dice notation or Proficiency is invalid.";
+      return;
+    }
+    const diceCount = Number(match[1] || 1) * proficiency;
+    const baseNotation = `${diceCount}d${match[2]}${match[3]}`;
+    const critical = activeDamageButton.dataset.selection === "critical";
+    const criticalBonus = critical ? diceCount * Number(match[2]) : 0;
+    const expandedNotation = critical ? `${baseNotation}+${criticalBonus}` : baseNotation;
+    const damageType = weaponSlot.querySelector('[data-equipment-field$="damage-type"]')?.value;
+    const label = `${expandedNotation}${critical ? " (Critical)" : ""}`;
+    traitRollButton.disabled = true;
+    document.querySelectorAll(".weapon-roll-toggle, .proficiency-pips .pip").forEach((button) => {
+      button.disabled = true;
+    });
+    sheetRollDescription.textContent = label;
+    document.dispatchEvent(new CustomEvent("daggerheart:damage-roll", {
+      detail: {
+        notation: expandedNotation,
+        label,
+        critical,
+        damageType,
+        weaponName: weaponSlot.querySelector('[data-equipment-field$="-name"]')?.value.trim() || "Weapon",
+        damageTypeLabel: t(`equipment.${damageType === "physical" ? "physical" : "magic"}`),
+      },
+    }));
+    return;
+  }
   const trait = getSelectedTrait();
   if (!trait) return;
   const traitKey = trait.querySelector("h3").dataset.i18n?.replace("trait.", "") || "evasion";
   const traitName = t(`traits.${traitKey}`);
   const adjustment = trait.querySelector(".trait-toggle").getAttribute("data-roll-adjustment") || "none";
+  const activeWeapon = Array.from(document.querySelectorAll(".weapon-trait")).find((field) =>
+    field.querySelector("select")?.value === traitKey
+    && field.querySelector(".weapon-roll-toggle")?.getAttribute("aria-pressed") === "true"
+  )?.closest(".weapon-slot");
+  const activeWeaponDamage = activeWeapon?.querySelector('.weapon-dice input[data-equipment-field$="damage-dice"]')?.value.trim();
   const activeExperiences = Array.from(document.querySelectorAll('.experience-toggle[aria-pressed="true"]'))
     .map((toggle) => toggle.closest(".experience"));
   const experienceEntries = activeExperiences.map((row) => ({
@@ -400,6 +648,21 @@ traitRollButton?.addEventListener("click", () => {
   traitRollButton.focus();
 });
 
+function clearAllRollSelections() {
+  document.querySelectorAll(".weapon-roll-toggle").forEach((button) => {
+    button.setAttribute("aria-pressed", "false");
+    button.dataset.selection = "none";
+    button.classList.remove("roll-critical", "roll-bonus", "roll-penalty");
+  });
+  document.querySelectorAll('.trait-toggle[aria-pressed="true"]').forEach((toggle) => {
+    toggle.setAttribute("aria-pressed", "false");
+    toggle.setAttribute("data-roll-adjustment", "none");
+  });
+  clearSelectedExperience();
+  updateInventoryMode();
+  saveSheet();
+}
+
 function clearSelectedExperience() {
   document.querySelectorAll('.experience-toggle[aria-pressed="true"]').forEach((toggle) => {
     toggle.setAttribute("aria-pressed", "false");
@@ -409,16 +672,15 @@ function clearSelectedExperience() {
 }
 
 document.addEventListener("daggerheart:trait-roll-finished", (event) => {
-  clearSelectedTrait(event.detail?.traitLabel || event.detail?.trait);
-  clearSelectedExperience();
   if (event.detail?.summary) {
     lastRollSummary = event.detail.summary;
     sheetRollDescription.textContent = lastRollSummary;
     sheetRollDescription.title = lastRollSummary;
   } else {
     lastRollSummary = "";
-    updateRollDescription();
   }
+  clearAllRollSelections();
+  if (!lastRollSummary) updateRollDescription();
 });
 
 document.addEventListener("click", (event) => {
@@ -426,7 +688,73 @@ document.addEventListener("click", (event) => {
   if (experienceToggle && !experienceToggle.disabled) {
     const isSelected = experienceToggle.getAttribute("aria-pressed") === "true";
     experienceToggle.setAttribute("aria-pressed", String(!isSelected));
+    if (!isSelected) {
+      document.querySelectorAll(".weapon-dice .weapon-roll-toggle").forEach((button) => {
+        button.setAttribute("aria-pressed", "false");
+      });
+    }
     updateExperienceToggles();
+    updateRollDescription();
+    saveSheet();
+    return;
+  }
+
+  const weaponDamageToggle = event.target.closest(".weapon-dice .weapon-roll-toggle");
+  if (weaponDamageToggle && !weaponDamageToggle.disabled) {
+    const wrapper = weaponDamageToggle.closest(".weapon-dice");
+    const input = wrapper.querySelector('input[data-equipment-field$="damage-dice"]');
+    const stage = weaponDamageToggle.dataset.selection || "none";
+    const nextStage = stage === "none" ? "normal" : stage === "normal" ? "critical" : "none";
+    if (nextStage !== "none") {
+      document.querySelectorAll(".experience-toggle[aria-pressed=\"true\"]").forEach((toggle) => {
+        toggle.setAttribute("aria-pressed", "false");
+      });
+      updateExperienceToggles();
+      document.querySelectorAll('.trait-toggle[aria-pressed="true"]').forEach((toggle) => {
+        toggle.setAttribute("aria-pressed", "false");
+        toggle.setAttribute("data-roll-adjustment", "none");
+      });
+      document.querySelectorAll(".weapon-trait .weapon-roll-toggle").forEach((button) => {
+        button.setAttribute("aria-pressed", "false");
+        button.classList.remove("roll-bonus", "roll-penalty");
+      });
+      document.querySelectorAll(".weapon-dice .weapon-roll-toggle").forEach((button) => {
+        button.dataset.selection = button === weaponDamageToggle ? nextStage : "none";
+        button.setAttribute("aria-pressed", String(button === weaponDamageToggle));
+        button.classList.toggle("roll-critical", button === weaponDamageToggle && nextStage === "critical");
+      });
+    } else {
+      weaponDamageToggle.dataset.selection = "none";
+      weaponDamageToggle.setAttribute("aria-pressed", "false");
+      weaponDamageToggle.classList.remove("roll-critical");
+    }
+    updateInventoryMode();
+    updateRollDescription();
+    saveSheet();
+    if (!selected && input) input.focus();
+    return;
+  }
+
+  const weaponTraitToggle = event.target.closest(".weapon-trait .weapon-roll-toggle");
+  if (weaponTraitToggle && !weaponTraitToggle.disabled) {
+    const key = weaponTraitToggle.closest(".weapon-trait").querySelector("select").value;
+    const matchingTrait = key && document.querySelector(`.trait h3[data-i18n="trait.${key}"]`)?.closest(".trait")?.querySelector(".trait-toggle");
+    if (!matchingTrait) return;
+
+    const isAlreadySelected = weaponTraitToggle.getAttribute("aria-pressed") === "true";
+    if (!isAlreadySelected) {
+      document.querySelectorAll('.weapon-dice .weapon-roll-toggle[aria-pressed="true"]').forEach((button) => {
+        button.setAttribute("aria-pressed", "false");
+      });
+      document.querySelectorAll(".weapon-trait .weapon-roll-toggle").forEach((button) => {
+        button.setAttribute("aria-pressed", String(button === weaponTraitToggle));
+        button.classList.remove("roll-bonus", "roll-penalty");
+      });
+      if (matchingTrait.getAttribute("aria-pressed") !== "true") matchingTrait.click();
+    } else {
+      matchingTrait.click();
+    }
+    updateInventoryMode();
     updateRollDescription();
     saveSheet();
     return;
@@ -449,6 +777,9 @@ document.addEventListener("click", (event) => {
     }
 
     if (!isSelected) {
+      document.querySelectorAll(".weapon-dice .weapon-roll-toggle").forEach((button) => {
+        button.setAttribute("aria-pressed", "false");
+      });
       document.querySelectorAll('.trait-toggle[aria-pressed="true"]').forEach((selectedToggle) => {
         selectedToggle.setAttribute("aria-pressed", "false");
         selectedToggle.setAttribute("data-roll-adjustment", "none");
@@ -569,7 +900,10 @@ document.addEventListener("input", (event) => {
   if (event.target.matches('#experiences input[type="text"]')) updateExperienceToggles();
   saveSheet();
 });
-document.addEventListener("change", saveSheet);
+document.addEventListener("change", (event) => {
+  if (event.target.matches(".weapon-trait select")) updateInventoryMode();
+  saveSheet();
+});
 document.addEventListener("click", (event) => {
   if (event.target.closest(".pip, #add-experience")) saveSheet();
 });

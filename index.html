@@ -16,9 +16,9 @@
     <nav class="tabs" role="tablist">
       <div class="tabs-scroll" role="presentation">
         <button class="tab" role="tab" data-tab="description" data-i18n="tabs.character">Character</button>
-        <button class="tab active" role="tab" data-tab="stats" data-i18n="tabs.stats">Traits &amp; Stats</button>
+        <button class="tab" role="tab" data-tab="stats" data-i18n="tabs.stats">Traits &amp; Stats</button>
         <button class="tab" role="tab" data-tab="equipment" data-i18n="tabs.equipment">Weapons, Armor</button>
-        <button class="tab" role="tab" data-tab="domain" data-i18n="tabs.domain">Domain Cards</button>
+        <button class="tab active" role="tab" data-tab="domain" data-i18n="tabs.domain">Domain Cards</button>
         <button class="tab" role="tab" data-tab="inventory" data-i18n="tabs.inventory">Inventory, Gold</button>
       </div>
       <div class="tab-controls" role="presentation">
@@ -33,7 +33,7 @@
     </nav>
 
     <main>
-      <section id="stats" class="page active" role="tabpanel">
+      <section id="stats" class="page" role="tabpanel">
         <div class="traits">
           <div class="trait"><h3 data-i18n="trait.agility">Agility</h3><div class="trait-value"><input type="number" value="0" aria-label="Agility Wert" data-i18n-tooltip="tooltips.agility" /><button type="button" class="trait-toggle" aria-label="Agility inaktiv" aria-pressed="false" title="Agility aktivieren"></button></div></div>
           <div class="trait"><h3 data-i18n="trait.strength">Strength</h3><div class="trait-value"><input type="number" value="0" aria-label="Strength Wert" data-i18n-tooltip="tooltips.strength" /><button type="button" class="trait-toggle" aria-label="Strength inaktiv" aria-pressed="false" title="Strength aktivieren"></button></div></div>
@@ -88,6 +88,92 @@
               <div class="experience"><input type="text" placeholder="Experience" data-i18n-placeholder="fields.experience" /><div class="experience-value"><input type="number" value="2" /><button type="button" class="experience-toggle" aria-label="Experience passiv" aria-pressed="false" title="Experience aktivieren"></button></div><button type="button" class="delete-experience" title="Delete experience" aria-label="Delete experience" data-i18n-title="buttons.deleteExperience" data-i18n-aria-label="buttons.deleteExperience">✕</button></div>
             </div>
           </section>
+        </div>
+      </section>
+
+      <section id="equipment" class="page" role="tabpanel">
+        <section class="stats-panel weapons-panel">
+          <div class="section-heading equipment-heading">
+            <div class="equipment-tabs" role="tablist" aria-label="Equipment">
+              <button type="button" class="equipment-tab active" id="weapons-tab" role="tab" aria-controls="active-weapons" aria-selected="true" data-equipment-tab="weapons" data-i18n="equipment.activeWeapons">Active Weapons</button>
+              <button type="button" class="equipment-tab" id="armor-tab" role="tab" aria-controls="active-armor" aria-selected="false" data-equipment-tab="armor" data-i18n="equipment.activeArmor">Active Armor</button>
+            </div>
+            <div class="proficiency-control" data-weapons-only>
+              <span data-i18n="equipment.proficiency">Proficiency</span>
+              <div class="pips proficiency-pips" data-track="weapon-proficiency" data-count="6"></div>
+            </div>
+          </div>
+          <div id="active-weapons" class="equipment-panel active" role="tabpanel" aria-labelledby="weapons-tab" data-equipment-panel="weapons">
+          <div class="weapon-slots">
+            <section class="weapon-slot">
+              <div class="weapon-fields">
+                <label class="weapon-name"><span data-i18n="equipment.primaryWeapon">Primary Weapon</span><input type="text" placeholder="Name" data-equipment-field="primary-name" aria-label="Primary weapon name" data-i18n-aria-label="equipment.primaryName" /></label>
+                <label class="weapon-trait"><span data-i18n="equipment.trait">Trait</span><div class="weapon-choice"><select data-equipment-field="primary-trait" aria-label="Primary weapon trait" data-i18n-aria-label="equipment.primaryTrait"><option value="" data-i18n="equipment.selectTrait">Select trait</option><option value="agility" data-i18n="trait.agility">Agility</option><option value="strength" data-i18n="trait.strength">Strength</option><option value="finesse" data-i18n="trait.finesse">Finesse</option><option value="instinct" data-i18n="trait.instinct">Instinct</option><option value="presence" data-i18n="trait.presence">Presence</option><option value="knowledge" data-i18n="trait.knowledge">Knowledge</option></select><button type="button" class="weapon-roll-toggle" aria-label="Select trait for roll" data-i18n-aria-label="equipment.selectTraitForRoll" aria-pressed="false"></button></div></label>
+                <label class="weapon-range"><span data-i18n="equipment.range">Range</span><select data-equipment-field="primary-range" aria-label="Primary weapon range" data-i18n-aria-label="equipment.primaryRange"><option value="melee" data-i18n="equipment.melee">Melee</option><option value="veryClose" data-i18n="equipment.veryClose">Very Close</option><option value="close" data-i18n="equipment.close">Close</option><option value="far" data-i18n="equipment.far">Far</option><option value="veryFar" data-i18n="equipment.veryFar">Very Far</option></select></label>
+                <label class="weapon-feature"><span data-i18n="equipment.feature">Feature</span><textarea rows="3" data-equipment-field="primary-feature" aria-label="Primary weapon feature" data-i18n-aria-label="equipment.primaryFeature"></textarea></label>
+                <label class="weapon-dice"><span data-i18n="equipment.damageDice">Damage Dice</span><div class="weapon-choice"><input type="text" data-equipment-field="primary-damage-dice" aria-label="Primary weapon damage dice" data-i18n-aria-label="equipment.primaryDamageDice" /><button type="button" class="weapon-roll-toggle" aria-label="Select damage dice for roll" data-i18n-aria-label="equipment.selectDamageDiceForRoll" aria-pressed="false"></button></div></label>
+                <label class="weapon-type"><span data-i18n="equipment.damageType">Damage Type</span><select data-equipment-field="primary-damage-type" aria-label="Primary weapon damage type" data-i18n-aria-label="equipment.primaryDamageType"><option value="magic" data-i18n="equipment.magic">Magic</option><option value="physical" data-i18n="equipment.physical">Phys.</option></select></label>
+              </div>
+            </section>
+            <section class="weapon-slot">
+              <div class="weapon-fields">
+                <label class="weapon-name"><span data-i18n="equipment.secondaryWeapon">Secondary Weapon</span><input type="text" placeholder="Name" data-equipment-field="secondary-name" aria-label="Secondary weapon name" data-i18n-aria-label="equipment.secondaryName" /></label>
+                <label class="weapon-trait"><span data-i18n="equipment.trait">Trait</span><div class="weapon-choice"><select data-equipment-field="secondary-trait" aria-label="Secondary weapon trait" data-i18n-aria-label="equipment.secondaryTrait"><option value="" data-i18n="equipment.selectTrait">Select trait</option><option value="agility" data-i18n="trait.agility">Agility</option><option value="strength" data-i18n="trait.strength">Strength</option><option value="finesse" data-i18n="trait.finesse">Finesse</option><option value="instinct" data-i18n="trait.instinct">Instinct</option><option value="presence" data-i18n="trait.presence">Presence</option><option value="knowledge" data-i18n="trait.knowledge">Knowledge</option></select><button type="button" class="weapon-roll-toggle" aria-label="Select trait for roll" data-i18n-aria-label="equipment.selectTraitForRoll" aria-pressed="false"></button></div></label>
+                <label class="weapon-range"><span data-i18n="equipment.range">Range</span><select data-equipment-field="secondary-range" aria-label="Secondary weapon range" data-i18n-aria-label="equipment.secondaryRange"><option value="melee" data-i18n="equipment.melee">Melee</option><option value="veryClose" data-i18n="equipment.veryClose">Very Close</option><option value="close" data-i18n="equipment.close">Close</option><option value="far" data-i18n="equipment.far">Far</option><option value="veryFar" data-i18n="equipment.veryFar">Very Far</option></select></label>
+                <label class="weapon-feature"><span data-i18n="equipment.feature">Feature</span><textarea rows="3" data-equipment-field="secondary-feature" aria-label="Secondary weapon feature" data-i18n-aria-label="equipment.secondaryFeature"></textarea></label>
+                <label class="weapon-dice"><span data-i18n="equipment.damageDice">Damage Dice</span><div class="weapon-choice"><input type="text" data-equipment-field="secondary-damage-dice" aria-label="Secondary weapon damage dice" data-i18n-aria-label="equipment.secondaryDamageDice" /><button type="button" class="weapon-roll-toggle" aria-label="Select damage dice for roll" data-i18n-aria-label="equipment.selectDamageDiceForRoll" aria-pressed="false"></button></div></label>
+                <label class="weapon-type"><span data-i18n="equipment.damageType">Damage Type</span><select data-equipment-field="secondary-damage-type" aria-label="Secondary weapon damage type" data-i18n-aria-label="equipment.secondaryDamageType"><option value="magic" data-i18n="equipment.magic">Magic</option><option value="physical" data-i18n="equipment.physical">Phys.</option></select></label>
+              </div>
+            </section>
+          </div>
+          </div>
+          <div id="active-armor" class="equipment-panel" role="tabpanel" aria-labelledby="armor-tab" data-equipment-panel="armor" hidden>
+            <div class="armor-fields">
+              <label><span data-i18n="equipment.armorName">Armor Name</span><input type="text" data-equipment-field="armor-name" aria-label="Armor name" data-i18n-aria-label="equipment.armorName" /></label>
+              <label><span data-i18n="equipment.baseScore">Base Score</span><input type="number" min="0" data-equipment-field="armor-base-score" aria-label="Armor base score" data-i18n-aria-label="equipment.baseScore" /></label>
+              <label><span data-i18n="equipment.majorThreshold">Major Threshold</span><input type="number" min="0" data-equipment-field="armor-major-threshold" aria-label="Armor major threshold" data-i18n-aria-label="equipment.majorThreshold" /></label>
+              <label><span data-i18n="equipment.severeThreshold">Severe Threshold</span><input type="number" min="0" data-equipment-field="armor-severe-threshold" aria-label="Armor severe threshold" data-i18n-aria-label="equipment.severeThreshold" /></label>
+              <label class="armor-feature"><span data-i18n="equipment.feature">Feature</span><textarea rows="3" data-equipment-field="armor-feature" aria-label="Armor feature" data-i18n-aria-label="equipment.armorFeature"></textarea></label>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section id="domain" class="page active" role="tabpanel">
+        <div class="domain-card-list">
+        <article class="domain-card" aria-label="Buch von Norai">
+          <header class="domain-card-header">
+            <div class="domain-card-title-row">
+              <h3 class="domain-card-title">Buch von Norai</h3>
+              <span class="domain-card-level">Stufe 3</span>
+            </div>
+            <div class="domain-card-meta">
+              <span class="domain-card-meta-left">Kodex</span><span class="domain-card-separator" aria-hidden="true">◆</span>
+              <span class="domain-card-meta-center">Zauberbuch</span><span class="domain-card-separator" aria-hidden="true">◆</span>
+              <span class="domain-card-cost">2 <span class="domain-card-lightning" aria-label="Rückrufkosten">ϟ</span></span>
+            </div>
+          </header>
+          <div class="domain-card-content">
+            <p><strong>Mystische Bindung:</strong> Ein erfolgreicher Zauberwurf bindet ein Ziel vorübergehend und kann fliegende Kreaturen zu Boden bringen.</p>
+            <p><strong>Feuerball:</strong> Bei einem erfolgreichen Zauberwurf explodiert ein Feuerball am Ziel. Betroffene Kreaturen weichen aus oder erleiden magischen Schaden.</p>
+          </div>
+        </article>
+        <article class="domain-card" aria-label="Abflug">
+          <header class="domain-card-header">
+            <div class="domain-card-title-row">
+              <h3 class="domain-card-title">Abflug</h3>
+              <span class="domain-card-level">Stufe 4</span>
+            </div>
+            <div class="domain-card-meta">
+              <span class="domain-card-meta-left">Knochen</span><span class="domain-card-separator" aria-hidden="true">◆</span>
+              <span class="domain-card-meta-center">Fähigkeit</span><span class="domain-card-separator" aria-hidden="true">◆</span>
+              <span class="domain-card-cost">1 <span class="domain-card-lightning" aria-label="Rückrufkosten">ϟ</span></span>
+            </div>
+          </header>
+          <div class="domain-card-content">
+            <p><strong>Markiere 1 Stress</strong>, um dich von einem gewillten verbundenen Charakter abzustoßen, in die Luft zu schleudern und einen Luftangriff gegen ein Ziel innerhalb weiter Distanz durchzuführen. Du erhältst einen Vorteil auf den Angriffswurf und darfst dem Schadenswurf <strong>1W10</strong> hinzufügen. Am Ende deiner Aktion landest du in unmittelbarer Distanz des Ziels.</p>
+          </div>
+        </article>
         </div>
       </section>
 

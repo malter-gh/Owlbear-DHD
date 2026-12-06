@@ -114,7 +114,9 @@ function listenForRolls() {
     const outcome = getDualityOutcome(roll.result);
     const rollSummary = roll.result?.totalValue == null
       ? "Ergebnis empfangen"
-      : `${roll.result.totalValue}${outcome}`;
+      : pending.damageSummary
+        ? pending.damageSummary(roll.result)
+        : `${roll.result.totalValue}${outcome}`;
     sheetRollDescription.textContent = rollSummary;
     sheetRollDescription.title = rollSummary;
     setSheetStatusTone(outcome.includes("HOPE") ? "hope" : outcome.includes("FEAR") ? "fear" : outcome.includes("CRITICAL") ? "critical" : "neutral");
@@ -186,7 +188,7 @@ async function updateDicePlusStatus({ retryUntilReady = false } = {}) {
   }
 }
 
-async function sendRoll(diceNotation, label, showResults = false, description = label, trait = null) {
+async function sendRoll(diceNotation, label, showResults = false, description = label, trait = null, damageSummary = null) {
   if (!player || !dicePlusReady) return false;
 
   rollButton.disabled = true;
@@ -199,7 +201,7 @@ async function sendRoll(diceNotation, label, showResults = false, description = 
     sheetRollDescription.textContent = pending.description || pending.label || "";
     sheetRollDescription.title = status.textContent;
   }, 30000);
-  pendingRolls.set(rollId, { timeoutId, label, description: description || label, trait });
+  pendingRolls.set(rollId, { timeoutId, label, description: description || label, trait, damageSummary });
   status.textContent = `${label} wird über Dice+ gewürfelt …`;
 
   try {
@@ -283,6 +285,32 @@ async function rollTrait({ trait, value, adjustment = "none", experienceEntries 
     document.dispatchEvent(new CustomEvent("daggerheart:trait-roll-finished", { detail: { trait } }));
   }
 }
+
+document.addEventListener("daggerheart:damage-roll", (event) => {
+  const { notation, label, weaponName, damageTypeLabel, critical } = event.detail || {};
+  const damageSummary = rollResult => t("equipment.damageResult", {
+    weapon: weaponName,
+    result: rollResult.totalValue,
+    type: damageTypeLabel,
+    critical: critical ? t("equipment.criticalDamage") : "",
+  });
+  traitRollQueue = traitRollQueue.then(async () => {
+    if (!player || !dicePlusReady || pendingRolls.size > 0) {
+      const message = !dicePlusReady ? "Dice+ ist nicht bereit." : "Bitte warte, bis der aktuelle Wurf abgeschlossen ist.";
+      status.textContent = message;
+      sheetRollDescription.title = message;
+      document.dispatchEvent(new CustomEvent("daggerheart:trait-roll-finished", { detail: { summary: message } }));
+      return;
+    }
+    const sent = await sendRoll(notation, label, true, label, null, damageSummary);
+    if (!sent) {
+      document.dispatchEvent(new CustomEvent("daggerheart:trait-roll-finished", { detail: { summary: status.textContent } }));
+    }
+  }).catch((error) => {
+    status.textContent = `Schadenswurf fehlgeschlagen: ${errorMessage(error)}`;
+    console.error("Schadenswurf fehlgeschlagen:", error);
+  });
+});
 
 document.addEventListener("daggerheart:trait-roll", (event) => {
   traitRollQueue = traitRollQueue.then(() => rollTrait(event.detail)).catch((error) => {
