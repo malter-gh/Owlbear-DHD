@@ -236,7 +236,7 @@ async function rollTestDie() {
   await sendRoll("1d12", "1d12-Testwurf");
 }
 
-async function rollTrait({ trait, value, adjustment = "none", experienceEntries = [], description = trait }) {
+async function rollTrait({ trait, value, adjustment = "none", experienceEntries = [], duality = true, extraNotation = "", description = trait }) {
   if (!player || !dicePlusReady) {
     const message = `${trait}: Dice+ ist nicht bereit. Öffne Settings und prüfe die Verbindung.`;
     status.textContent = message;
@@ -275,7 +275,9 @@ async function rollTrait({ trait, value, adjustment = "none", experienceEntries 
     const experienceNames = experienceEntries.map((experience) => experience.name).filter(Boolean);
     const rollLabel = experienceNames.length ? `${trait} · ${experienceNames.join(", ")}` : trait;
     result.textContent = "";
-    const rollSent = await sendRoll(`1d12{Hope}+1d12{Fear}+${modifier}${experienceNotation}${adjustmentNotation}`, rollLabel, true, description, trait);
+    const baseNotation = duality ? `1d12{Hope}+1d12{Fear}+${modifier}${experienceNotation}${adjustmentNotation}` : `2d12+${modifier}${experienceNotation}${adjustmentNotation}`;
+    const diceNotation = extraNotation ? `${baseNotation}+${extraNotation}` : baseNotation;
+    const rollSent = await sendRoll(diceNotation, rollLabel, true, description, trait);
     if (!rollSent) {
       document.dispatchEvent(new CustomEvent("daggerheart:trait-roll-finished", {
         detail: { trait, summary: status.textContent },
@@ -285,6 +287,25 @@ async function rollTrait({ trait, value, adjustment = "none", experienceEntries 
     document.dispatchEvent(new CustomEvent("daggerheart:trait-roll-finished", { detail: { trait } }));
   }
 }
+
+document.addEventListener("daggerheart:custom-roll", (event) => {
+  const { notation, label } = event.detail || {};
+  traitRollQueue = traitRollQueue.then(async () => {
+    if (!player || !dicePlusReady || pendingRolls.size > 0) {
+      const message = !dicePlusReady ? "Dice+ ist nicht bereit." : "Bitte warte, bis der aktuelle Wurf abgeschlossen ist.";
+      status.textContent = message;
+      sheetRollDescription.title = message;
+      document.dispatchEvent(new CustomEvent("daggerheart:trait-roll-finished", { detail: { summary: message } }));
+      return;
+    }
+    const sent = await sendRoll(notation, label, true, label);
+    if (!sent) document.dispatchEvent(new CustomEvent("daggerheart:trait-roll-finished", { detail: { summary: status.textContent } }));
+  }).catch((error) => {
+    status.textContent = `Wurf fehlgeschlagen: ${errorMessage(error)}`;
+    document.dispatchEvent(new CustomEvent("daggerheart:trait-roll-finished", { detail: { summary: status.textContent } }));
+    console.error("Wurf fehlgeschlagen:", error);
+  });
+});
 
 document.addEventListener("daggerheart:damage-roll", (event) => {
   const { notation, label, weaponName, damageTypeLabel, critical } = event.detail || {};

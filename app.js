@@ -17,6 +17,9 @@ await initializeLocalization();
 window.addEventListener("locale-changed", () => {
   updateInventoryMode();
   if (typeof renderDomainCards === "function") renderDomainCards();
+  const selectedSubClass = subClassSelect.value;
+  updateSubClassOptions(selectedSubClass);
+  syncCharacterIdentity();
 });
 
 document.querySelectorAll("[data-equipment-tab]").forEach((tab) => {
@@ -44,7 +47,35 @@ document.getElementById("settings-tab").addEventListener("click", () => {
 
 const inventoryModeButton = document.getElementById("inventory-mode");
 const traitRollButton = document.getElementById("trait-roll");
+const extraDiceNotationInput = document.getElementById("extra-dice-notation");
+const extraDiceNotationToggle = document.getElementById("extra-dice-notation-toggle");
 const sheetRollDescription = document.getElementById("sheet-roll-description");
+extraDiceNotationToggle.addEventListener("click", () => {
+  extraDiceNotationInput.hidden = false;
+  document.querySelector(".status-bar").classList.add("has-extra-dice-notation");
+  extraDiceNotationInput.focus();
+});
+extraDiceNotationInput.addEventListener("input", () => {
+  document.querySelector(".status-bar").classList.toggle("has-extra-dice-notation", !extraDiceNotationInput.hidden);
+  updateTraitRollButton();
+});
+let clearExtraNotationAfterRoll = false;
+document.addEventListener("daggerheart:trait-roll-finished", () => {
+  if (!clearExtraNotationAfterRoll) return;
+  extraDiceNotationInput.value = "";
+  clearExtraNotationAfterRoll = false;
+  extraDiceNotationInput.hidden = true;
+  updateTraitRollButton();
+  document.querySelector(".status-bar").classList.remove("has-extra-dice-notation");
+});
+extraDiceNotationInput.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  extraDiceNotationInput.value = "";
+  extraDiceNotationInput.hidden = true;
+  document.querySelector(".status-bar").classList.remove("has-extra-dice-notation");
+  updateTraitRollButton();
+  extraDiceNotationToggle.focus();
+});
 let lastRollSummary = "";
 
 const fieldTooltip = document.createElement("div");
@@ -75,20 +106,11 @@ function getSelectedTrait() {
   return document.querySelector('.trait-toggle[aria-pressed="true"]')?.closest(".trait") ?? null;
 }
 
-function clearSelectedTrait(traitKey) {
-  const trait = document.querySelector(`.trait h3[data-i18n="trait.${traitKey}"]`)?.closest(".trait");
-  const toggle = trait?.querySelector(".trait-toggle");
-  if (!toggle || toggle.getAttribute("aria-pressed") !== "true") return;
-  toggle.setAttribute("aria-pressed", "false");
-  toggle.setAttribute("data-roll-adjustment", "none");
-  updateInventoryMode();
-  saveSheet();
-}
-
 function updateTraitRollButton() {
   if (!traitRollButton) return;
   const hasDamageSelection = Boolean(document.querySelector('.weapon-dice .weapon-roll-toggle[aria-pressed="true"]'));
-  traitRollButton.disabled = inventoryModeButton.dataset.mode !== "active" || (!getSelectedTrait() && !hasDamageSelection);
+  const hasExtraNotation = Boolean(extraDiceNotationInput?.value.trim());
+  traitRollButton.disabled = inventoryModeButton.dataset.mode !== "active" || (!getSelectedTrait() && !hasDamageSelection && !hasExtraNotation);
 }
 
 function updateRollDescription() {
@@ -200,16 +222,14 @@ function updateInventoryMode() {
       }
     }
   });
-  document.querySelectorAll('input[type="text"], .delete-experience, #add-experience, [data-equipment-field]')
+  document.querySelectorAll('input[type="text"]:not(#extra-dice-notation), #add-experience, [data-equipment-field]')
     .forEach((control) => {
       control.disabled = isActive;
       control.classList.toggle("dicemode", isActive);
     });
-  document.querySelectorAll(".delete-experience").forEach((button) => {
-    button.hidden = isActive;
-  });
   document.querySelectorAll(".experience").forEach((row) => {
     row.classList.toggle("dicemode", isActive);
+    setExperienceRowMode(row, isActive);
   });
   updateExperienceToggles(isActive);
   document.querySelectorAll(".proficiency-pips .pip").forEach((control) => {
@@ -309,6 +329,22 @@ function domainLabel(value) {
   const key = domainKey(value);
   return key ? t(`domainCards.domains.${key}`) : value;
 }
+
+
+document.querySelectorAll(".character-feature-block .character-card-header").forEach((header) => {
+  const feature = header.closest(".character-card");
+  const toggleDescription = () => {
+    const collapsed = feature.classList.toggle("collapsed");
+    header.setAttribute("aria-expanded", String(!collapsed));
+  };
+  header.addEventListener("click", toggleDescription);
+  header.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    toggleDescription();
+  });
+});
+
 function readDomainCards() {
   const stored = JSON.parse(localStorage.getItem(domainCardsStorageKey) || "null");
   if (Array.isArray(stored)) return stored;
@@ -443,9 +479,167 @@ window.addEventListener("scroll", () => {
 const storageKey = "daggerheart-sheet-v1";
 let restoringSheet = false;
 const experiences = document.getElementById("experiences");
+const featureStorageKey = "daggerheart-character-features-v1";
+const featureFieldNames = ["ancestry-title-1", "ancestry-description-1", "ancestry-title-2", "ancestry-description-2", "community-title", "community-description", "sub-class-foundation-title", "sub-class-foundation-description", "sub-class-specialization-title", "sub-class-specialization-description", "sub-class-mastery-title", "sub-class-mastery-description"];
+const subClassFeatureTiers = ["foundation", "specialization", "mastery"];
+function syncSubClassFeatures(values) {
+  subClassFeatureTiers.forEach((tier) => {
+    document.querySelector(`[data-character-feature-title="sub-class-${tier}"]`).textContent = values[`sub-class-${tier}-title`] || t(`character.${tier}Feature`).toUpperCase();
+    document.querySelector(`[data-character-feature-description="sub-class-${tier}"]`).textContent = values[`sub-class-${tier}-description`] || "—";
+  });
+}
+function readClassFeatures() {
+  try { return JSON.parse(localStorage.getItem(`${featureStorageKey}-class-list`) || "null") || [{ title: "", description: "" }]; }
+  catch { return [{ title: "", description: "" }]; }
+}
+let classFeatures = readClassFeatures();
+function saveClassFeatures() {
+  try { localStorage.setItem(`${featureStorageKey}-class-list`, JSON.stringify(classFeatures)); }
+  catch (error) { console.warn("Could not save class features locally.", error); }
+}
+function renderClassFeatures() {
+  const displayList = document.querySelector('[data-character-features="class"]');
+  const editList = document.querySelector('[data-character-feature-edit-list="class"]');
+  displayList.replaceChildren();
+  editList.replaceChildren();
+  classFeatures.forEach((feature, index) => {
+    const displayCard = document.createElement("article");
+    displayCard.className = "character-feature-entry";
+    const title = document.createElement("h4"); title.textContent = feature.title || "—";
+    const description = document.createElement("p"); description.textContent = feature.description || "—";
+    displayCard.append(title, description); displayList.append(displayCard);
+    const editCard = document.createElement("div"); editCard.className = "character-feature-edit-card";
+    const deleteButton = document.createElement("button"); deleteButton.type = "button"; deleteButton.className = "character-feature-delete"; deleteButton.textContent = "✕"; deleteButton.setAttribute("aria-label", t("character.deleteFeature")); deleteButton.title = t("character.deleteFeature");
+    deleteButton.addEventListener("click", () => {
+      if (!confirm(t("character.confirmDeleteFeature"))) return;
+      classFeatures.splice(index, 1); saveClassFeatures(); renderClassFeatures();
+    });
+    const titleLabel = document.createElement("label"); titleLabel.className = "character-feature-edit-field"; titleLabel.textContent = t("character.classFeatureTitle");
+    const titleInput = document.createElement("input"); titleInput.type = "text"; titleInput.value = feature.title; titleInput.addEventListener("input", () => { feature.title = titleInput.value; title.textContent = feature.title || "—"; saveClassFeatures(); });
+    titleLabel.append(titleInput);
+    const descriptionLabel = document.createElement("label"); descriptionLabel.className = "character-feature-edit-field"; descriptionLabel.textContent = t("character.classFeatureDescription");
+    const descriptionInput = document.createElement("textarea"); descriptionInput.value = feature.description; descriptionInput.addEventListener("input", () => { feature.description = descriptionInput.value; description.textContent = feature.description || "—"; saveClassFeatures(); });
+    descriptionLabel.append(descriptionInput);
+    const titleRow = document.createElement("div"); titleRow.className = "character-feature-title-row-edit";
+    titleRow.append(titleLabel, deleteButton);
+    editCard.append(titleRow, descriptionLabel); editList.append(editCard);
+  });
+}
+function syncCharacterFeatures() {
+  const values = Object.fromEntries(featureFieldNames.map((field) => [field, document.querySelector(`[data-character-feature-field="${field}"]`).value]));
+  document.querySelector('[data-character-feature-heading="ancestry"]').textContent = t("character.ancestryFeatures");
+  document.querySelector('[data-character-feature-heading="community"]').textContent = t("character.communityFeatures");
+  document.querySelector('[data-i18n="character.communityFeatureTitle"]').textContent = t("character.communityFeatureTitle");
+  document.querySelector('[data-i18n="character.communityFeatureDescription"]').textContent = t("character.communityFeatureDescription");
+  [1, 2].forEach((index) => {
+    document.querySelector(`[data-character-feature-title="ancestry-${index}"]`).textContent = values[`ancestry-title-${index}`] || "—";
+    document.querySelector(`[data-character-feature-description="ancestry-${index}"]`).textContent = values[`ancestry-description-${index}`] || "—";
+  });
+  document.querySelector('[data-character-feature-title="community"]').textContent = values["community-title"] || "—";
+  document.querySelector('[data-character-feature-description="community"]').textContent = values["community-description"] || "—";
+  syncSubClassFeatures(values);
+  try { localStorage.setItem(featureStorageKey, JSON.stringify(values)); } catch (error) { console.warn("Could not save character features locally.", error); }
+}
+renderClassFeatures();
+document.querySelector('[data-character-feature-add="class"]').addEventListener("click", () => {
+  classFeatures.push({ title: "", description: "" });
+  saveClassFeatures();
+  renderClassFeatures();
+});
+try {
+  const savedFeatures = JSON.parse(localStorage.getItem(featureStorageKey) || "{}");
+  featureFieldNames.forEach((field) => {
+    const input = document.querySelector(`[data-character-feature-field="${field}"]`);
+    if (typeof savedFeatures[field] === "string") input.value = savedFeatures[field];
+    input.addEventListener("input", syncCharacterFeatures);
+  });
+} catch (error) { console.warn("Could not restore character features locally.", error); }
+syncCharacterFeatures();
+window.addEventListener("locale-changed", () => {
+  syncCharacterFeatures();
+  renderClassFeatures();
+});
+
+const classDomainsByClass = {
+  assassin: ["blade", "midnight"], bard: ["codex", "grace"], brawler: ["bone", "valor"],
+  druid: ["arcana", "sage"], guardian: ["blade", "valor"], ranger: ["bone", "sage"],
+  rogue: ["grace", "midnight"], seraph: ["splendor", "valor"], sorcerer: ["arcana", "midnight"],
+  warlock: ["dread", "grace"], warrior: ["blade", "bone"], witch: ["dread", "sage"],
+  wizard: ["codex", "splendor"],
+};
+const subClassesByClass = {
+  assassin: ["executionersGuild", "poisonersGuild"], bard: ["troubadour", "wordsmith"],
+  brawler: ["juggernaut", "martialArtist"], druid: ["wardenOfRenewal", "wardenOfTheElements"],
+  guardian: ["stalwart", "vengeance"], ranger: ["beastbound", "wayfinder"],
+  rogue: ["nightwalker", "syndicate"], seraph: ["divineWielder", "wingedSentinel"],
+  sorcerer: ["elementalOrigin", "primalOrigin"], warlock: ["pactOfTheEndless", "pactOfTheWrathful"],
+  warrior: ["callOfTheBrave", "callOfTheSlayer"], witch: ["hedge", "moon"],
+  wizard: ["schoolOfKnowledge", "schoolOfWar"],
+};
+const subClassSelect = document.getElementById("character-sub-class-input");
+function updateClassDomains() {
+  const classKey = document.getElementById("character-class-input").value;
+  const domains = classDomainsByClass[classKey] || [];
+  domains.forEach((domain, index) => {
+    const output = document.querySelector(`[data-character="domain-${index + 1}"]`);
+    if (output) {
+      output.textContent = t(`domainCards.domains.${domain}`);
+      output.className = `domain-chip domain-${domain}`;
+      document.documentElement.style.setProperty(`--character-domain-${index + 1}`, `var(--domain-${domain})`);
+    }
+  });
+  for (let index = domains.length; index < 2; index += 1) {
+    const output = document.querySelector(`[data-character="domain-${index + 1}"]`);
+    if (output) {
+      output.textContent = "—";
+      output.className = "domain-chip";
+      document.documentElement.style.removeProperty(`--character-domain-${index + 1}`);
+    }
+  }
+}
+function updateSubClassOptions(selectedValue = subClassSelect.value) {
+  const classKey = document.getElementById("character-class-input").value;
+  const subClassKeys = subClassesByClass[classKey] || [];
+  subClassSelect.replaceChildren(new Option("—", ""), ...subClassKeys.map((key) => new Option(t(`character.subClasses.${key}`), key)));
+  subClassSelect.value = subClassKeys.includes(selectedValue) ? selectedValue : "";
+}
+document.getElementById("character-class-input").addEventListener("change", () => {
+  updateSubClassOptions("");
+  syncCharacterIdentity();
+});
+updateClassDomains();
+
+function syncCharacterIdentity() {
+  let selectedAncestries = 0;
+  document.querySelectorAll("[data-character-field]").forEach((input) => {
+    const output = document.querySelector(`[data-character="${input.dataset.characterField}"]`);
+    const displayValue = input instanceof HTMLSelectElement ? input.selectedOptions[0]?.textContent : input.value.trim();
+    if (output) output.textContent = displayValue || (input.dataset.characterField === "level" ? "1" : "—");
+    if (input.matches('[data-character-field^="ancestry-"]')) {
+      const isSelected = Boolean(input.value);
+      if (isSelected) selectedAncestries += 1;
+      input.closest(".character-ancestry-item")?.classList.toggle("is-empty", !isSelected);
+    }
+  });
+  updateClassDomains();
+  document.querySelector(".character-origins")?.classList.toggle("has-one-ancestry", selectedAncestries === 1);
+}
+document.querySelectorAll("[data-character-field]").forEach((input) => {
+  input.addEventListener("input", () => {
+    syncCharacterIdentity();
+    saveSheet();
+  });
+  input.addEventListener("change", () => {
+    if (input.dataset.characterField === "level" && input.value !== "") {
+      input.value = String(Math.min(10, Math.max(1, Number(input.value))));
+    }
+    syncCharacterIdentity();
+    saveSheet();
+  });
+});
 
 function getSheetData() {
-  const fields = Array.from(document.querySelectorAll("main input:not(#experiences input):not([type=\"file\"]), main textarea")).map((field) => ({
+  const fields = Array.from(document.querySelectorAll("main input:not(#experiences input):not([type=\"file\"]):not([data-character-field]), main textarea")).map((field) => ({
     value: field.value,
     checked: field.checked,
   }));
@@ -468,6 +662,7 @@ function getSheetData() {
   return {
     version: 1,
     fields,
+    character: Object.fromEntries(Array.from(document.querySelectorAll("[data-character-field]")).map((input) => [input.dataset.characterField, input.value])),
     equipmentFields,
     tracks,
     traits,
@@ -499,8 +694,19 @@ function restoreSheet(data = null) {
 
   restoringSheet = true;
   try {
+    if (saved.character && typeof saved.character === "object") {
+      document.querySelectorAll("[data-character-field]").forEach((input) => {
+        const value = saved.character[input.dataset.characterField];
+        if (value !== undefined && value !== null) input.value = String(value);
+      });
+      if (saved.character.level === undefined && saved.fields?.length) {
+        document.getElementById("character-name-input").value = String(saved.fields[0]?.value ?? saved.fields[0] ?? "");
+      }
+      updateSubClassOptions(saved.character["sub-class"] || "");
+      syncCharacterIdentity();
+    }
     if (Array.isArray(saved.fields)) {
-      const fields = document.querySelectorAll("main input:not(#experiences input):not(#import-json-file), main textarea");
+      const fields = document.querySelectorAll("main input:not(#experiences input):not(#import-json-file):not([data-character-field]), main textarea");
       const firstField = fields[0];
       const isLegacyFieldArray = typeof saved.fields[0] === "string" || typeof saved.fields[0] === "number";
       if (isLegacyFieldArray && firstField) {
@@ -537,12 +743,7 @@ function restoreSheet(data = null) {
       updateExperienceToggles();
     }
 
-    const traitsById = new Map((Array.isArray(saved.traits) ? saved.traits : [])
-      .filter((trait) => trait && typeof trait.id === "string")
-      .map((trait) => [trait.id, trait]));
-    document.querySelectorAll(".trait-toggle").forEach((toggle, index) => {
-      const traitId = toggle.closest(".trait").querySelector("h3").dataset.i18n?.replace("trait.", "");
-      const savedTrait = traitsById.get(traitId) ?? saved.traits?.[index];
+    document.querySelectorAll(".trait-toggle").forEach((toggle) => {
       toggle.setAttribute("aria-pressed", "false");
       toggle.setAttribute("data-roll-adjustment", "none");
     });
@@ -570,12 +771,14 @@ function restoreSheet(data = null) {
         });
       });
     }
+    refreshTrackSizes();
   } finally {
     restoringSheet = false;
   }
 }
 
 traitRollButton?.addEventListener("click", () => {
+  const extraNotation = extraDiceNotationInput.value.trim();
   const activeDamageButton = document.querySelector('.weapon-dice .weapon-roll-toggle[aria-pressed="true"]');
   if (activeDamageButton) {
     const weaponSlot = activeDamageButton.closest(".weapon-slot");
@@ -592,16 +795,18 @@ traitRollButton?.addEventListener("click", () => {
     const critical = activeDamageButton.dataset.selection === "critical";
     const criticalBonus = critical ? diceCount * Number(match[2]) : 0;
     const expandedNotation = critical ? `${baseNotation}+${criticalBonus}` : baseNotation;
+    const finalNotation = extraNotation ? `${expandedNotation}+${extraNotation}` : expandedNotation;
     const damageType = weaponSlot.querySelector('[data-equipment-field$="damage-type"]')?.value;
-    const label = `${expandedNotation}${critical ? " (Critical)" : ""}`;
+    const label = `${finalNotation}${critical ? " (Critical)" : ""}`;
     traitRollButton.disabled = true;
+    clearExtraNotationAfterRoll = Boolean(extraNotation);
     document.querySelectorAll(".weapon-roll-toggle, .proficiency-pips .pip").forEach((button) => {
       button.disabled = true;
     });
     sheetRollDescription.textContent = label;
     document.dispatchEvent(new CustomEvent("daggerheart:damage-roll", {
       detail: {
-        notation: expandedNotation,
+        notation: finalNotation,
         label,
         critical,
         damageType,
@@ -612,15 +817,16 @@ traitRollButton?.addEventListener("click", () => {
     return;
   }
   const trait = getSelectedTrait();
+  if (extraNotation && !trait) {
+    const notation = extraNotation;
+    clearExtraNotationAfterRoll = true;
+    document.dispatchEvent(new CustomEvent("daggerheart:custom-roll", { detail: { notation, label: notation } }));
+    return;
+  }
   if (!trait) return;
   const traitKey = trait.querySelector("h3").dataset.i18n?.replace("trait.", "") || "evasion";
   const traitName = t(`traits.${traitKey}`);
   const adjustment = trait.querySelector(".trait-toggle").getAttribute("data-roll-adjustment") || "none";
-  const activeWeapon = Array.from(document.querySelectorAll(".weapon-trait")).find((field) =>
-    field.querySelector("select")?.value === traitKey
-    && field.querySelector(".weapon-roll-toggle")?.getAttribute("aria-pressed") === "true"
-  )?.closest(".weapon-slot");
-  const activeWeaponDamage = activeWeapon?.querySelector('.weapon-dice input[data-equipment-field$="damage-dice"]')?.value.trim();
   const activeExperiences = Array.from(document.querySelectorAll('.experience-toggle[aria-pressed="true"]'))
     .map((toggle) => toggle.closest(".experience"));
   const experienceEntries = activeExperiences.map((row) => ({
@@ -632,8 +838,10 @@ traitRollButton?.addEventListener("click", () => {
     t("traits.selectWithValue", { name: traitName, value: trait.querySelector('.trait-value input[type="number"]').value }),
     adjustment === "bonus" ? t("traits.advantage") : adjustment === "penalty" ? t("traits.disadvantage") : "",
     ...experienceEntries.map((experience) => t("traits.experienceBonus", experience)),
+    extraNotation ? `+ ${extraNotation}` : "",
   ].filter(Boolean).join(" ");
   traitRollButton.disabled = true;
+  if (extraNotation) clearExtraNotationAfterRoll = true;
   sheetRollDescription.textContent = rollDescription;
   document.dispatchEvent(new CustomEvent("daggerheart:trait-roll", {
     detail: {
@@ -642,6 +850,8 @@ traitRollButton?.addEventListener("click", () => {
       value: trait.querySelector('.trait-value input[type="number"]').value,
       adjustment,
       experienceEntries,
+      duality: document.getElementById("roll-duality-toggle").checked,
+      extraNotation,
       description: rollDescription,
     },
   }));
@@ -816,7 +1026,11 @@ function createExperienceRow() {
     </div>
     <button type="button" class="delete-experience" title="Delete experience" aria-label="Delete experience">✕</button>
   `;
-  const isActive = inventoryModeButton.dataset.mode === "active";
+  setExperienceRowMode(row);
+  return row;
+}
+
+function setExperienceRowMode(row, isActive = inventoryModeButton.dataset.mode === "active") {
   row.querySelector(".delete-experience").hidden = isActive;
   row.querySelectorAll('input[type="text"], input[type="number"], .delete-experience').forEach((control) => {
     control.classList.toggle("dicemode", isActive);
@@ -827,7 +1041,6 @@ function createExperienceRow() {
       control.disabled = isActive;
     }
   });
-  return row;
 }
 
 function bindExperienceRow(row) {
@@ -849,17 +1062,7 @@ document.getElementById("add-experience").addEventListener("click", () => {
 
 experiences.querySelectorAll(".experience").forEach((row) => {
   bindExperienceRow(row);
-  const isActive = inventoryModeButton.dataset.mode === "active";
-  row.querySelector(".delete-experience").hidden = isActive;
-  row.querySelectorAll('input[type="text"], input[type="number"], .delete-experience').forEach((control) => {
-    control.classList.toggle("dicemode", isActive);
-    if (control.type === "number") {
-      control.readOnly = isActive;
-      control.disabled = false;
-    } else {
-      control.disabled = isActive;
-    }
-  });
+  setExperienceRowMode(row);
 });
 updateExperienceToggles();
 
@@ -888,6 +1091,14 @@ function renderTrack(container, count) {
   }
 }
 
+function refreshTrackSizes() {
+  document.querySelectorAll(".pips").forEach((container) => {
+    const track = container.dataset.track;
+    const sizeInput = track && document.querySelector(`[data-track-size="${track}"]`);
+    renderTrack(container, sizeInput ? sizeInput.value : container.dataset.count);
+  });
+}
+
 document.querySelectorAll(".pips").forEach((container) => {
   const track = container.dataset.track;
   const sizeInput = track && document.querySelector(`[data-track-size="${track}"]`);
@@ -897,10 +1108,12 @@ document.querySelectorAll(".pips").forEach((container) => {
 
 restoreSheet();
 document.addEventListener("input", (event) => {
+  if (event.target.matches("[data-character-field]")) return;
   if (event.target.matches('#experiences input[type="text"]')) updateExperienceToggles();
   saveSheet();
 });
 document.addEventListener("change", (event) => {
+  if (event.target.matches("[data-character-field]")) return;
   if (event.target.matches(".weapon-trait select")) updateInventoryMode();
   saveSheet();
 });
