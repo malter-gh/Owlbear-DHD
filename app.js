@@ -1,8 +1,135 @@
 import { initializeLocalization, t } from "./localization.js";
+import OBR from "@owlbear-rodeo/sdk";
+
+const roomId = await new Promise((resolve) => OBR.onReady(() => resolve(OBR.room.id)));
+const characterImageStorageKey = roomStorageKey("daggerheart-character-image-v1");
+const notesStorageKey = roomStorageKey("daggerheart-notes-v1");
+const extensionStoragePrefix = "daggerheart-";
+function roomStorageKey(key) {
+  if (typeof roomId !== "string" || !roomId.trim()) {
+    throw new Error("Owlbear room ID is unavailable; room-specific data was not saved.");
+  }
+  return `${key}:${encodeURIComponent(roomId.trim())}`;
+}
 
 // Tab-Navigation
 const tabs = document.querySelectorAll(".tab");
 const pages = document.querySelectorAll(".page");
+const sidebarTraits = document.getElementById("sidebar-traits");
+const sidebarRollButton = document.getElementById("sidebar-roll");
+const sidebarDualityToggle = document.getElementById("sidebar-roll-duality-toggle");
+const dualityToggle = document.getElementById("roll-duality-toggle");
+const expandButton = document.getElementById("sidebar-expand");
+const collapseButton = document.getElementById("sidebar-collapse");
+let sidebarSelectedTrait = null;
+let isObrReady = false;
+
+function syncSidebarTraits() {
+  if (sidebarTraits.dataset.syncing === "true") return;
+  sidebarTraits.dataset.syncing = "true";
+  const traits = Array.from(document.querySelectorAll(".trait:not(.evasion-trait)"));
+  sidebarSelectedTrait = getSelectedTrait()?.querySelector("h3").dataset.i18n?.replace("trait.", "") || null;
+  const selectedDamage = Boolean(document.querySelector('.weapon-dice .weapon-roll-toggle[aria-pressed="true"]'));
+  const cards = traits.map((trait) => {
+    const key = trait.querySelector("h3").dataset.i18n.replace("trait.", "");
+    const sourceInput = trait.querySelector('.trait-value input[type="number"]');
+    const sourceToggle = trait.querySelector(".trait-toggle");
+    const adjustment = sourceToggle.dataset.rollAdjustment || "none";
+    const card = document.createElement("div");
+    card.className = "sidebar-trait";
+    card.dataset.trait = key;
+    const heading = document.createElement("h3");
+    heading.textContent = t(`trait.${key}`);
+    const valueRow = document.createElement("div");
+    valueRow.className = "sidebar-trait-value";
+    const value = document.createElement("span");
+    value.textContent = sourceInput.value;
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = `sidebar-trait-toggle${adjustment === "bonus" ? " roll-bonus" : ""}${adjustment === "penalty" ? " roll-penalty" : ""}`;
+    toggle.setAttribute("aria-pressed", sourceToggle.getAttribute("aria-pressed"));
+    toggle.setAttribute("aria-label", sourceToggle.getAttribute("aria-label"));
+    toggle.removeAttribute("title");
+    toggle.disabled = sourceToggle.disabled || selectedDamage;
+    toggle.addEventListener("click", () => sourceToggle.click());
+    valueRow.append(value, toggle);
+    card.append(heading, valueRow);
+    return card;
+  });
+  const knowledgeCard = cards.find((card) => card.dataset.trait === "knowledge");
+  if (knowledgeCard) knowledgeCard.classList.add("sidebar-trait-last");
+  sidebarTraits.replaceChildren(...cards);
+  syncSidebarHope();
+  sidebarRollButton.disabled = !sidebarSelectedTrait || !isObrReady || traitRollButton.disabled;
+  sidebarTraits.querySelectorAll(".sidebar-trait-toggle").forEach((button) => { button.disabled = selectedDamage; });
+  sidebarTraits.dataset.syncing = "false";
+}
+
+const sidebarResources = [
+  { key: "hope", label: "labels.hope", getTrack: () => document.querySelector('.hope-pips') },
+  { key: "hp", label: "labels.hp", getTrack: () => document.querySelector('.condition-section-track [data-track="hp"]') },
+  { key: "armor", label: "labels.armor", getTrack: () => document.querySelector('.armor-pips') },
+  { key: "stress", label: "labels.stress", getTrack: () => document.querySelector('[data-track="stress"]') },
+];
+let sidebarResourceIndex = 0;
+
+function syncSidebarHope() {
+  const resource = sidebarResources[sidebarResourceIndex];
+  const track = resource.getTrack();
+  const countInput = document.getElementById("sidebar-hope-count");
+  const heading = document.querySelector("#sidebar-resource-label span");
+  const marked = track.querySelectorAll(".pip.on").length;
+  const max = track.children.length;
+  const minimum = Number(track.closest(".track")?.querySelector(".track-size")?.min || 0);
+  countInput.min = String(minimum);
+  countInput.max = String(max);
+  countInput.setAttribute("aria-label", t(`labels.${resource.key}`));
+  heading.textContent = t(resource.label);
+  countInput.value = String(marked);
+  countInput.classList.toggle("is-zero", marked === 0);
+}
+
+function selectSidebarResource(index) {
+  sidebarResourceIndex = (index + sidebarResources.length) % sidebarResources.length;
+  syncSidebarHope();
+}
+
+document.getElementById("sidebar-resource-label").addEventListener("click", () => selectSidebarResource(sidebarResourceIndex + 1));
+document.getElementById("sidebar-hope-count").addEventListener("change", (event) => {
+  const resource = sidebarResources[sidebarResourceIndex];
+  const track = resource.getTrack();
+  const max = track.children.length;
+  const minimum = Number(track.closest(".track")?.querySelector(".track-size")?.min || 0);
+  const requested = Number(event.target.value);
+  const count = Math.max(minimum, Math.min(max, Math.floor(Number.isFinite(requested) ? requested : minimum)));
+  Array.from(track.children).forEach((pip, index) => {
+    pip.classList.toggle("on", index < count);
+    pip.setAttribute("aria-pressed", String(index < count));
+  });
+  syncSidebarHope();
+  saveSheet();
+});
+
+function setFullExtensionOpen(open) {
+  document.body.classList.toggle("full-extension-open", open);
+  if (!isObrReady) return;
+  OBR.action.setWidth(open ? 720 : 84).catch(() => {});
+  OBR.action.setHeight(600).catch(() => {});
+}
+
+expandButton.addEventListener("click", () => setFullExtensionOpen(true));
+collapseButton.addEventListener("click", () => setFullExtensionOpen(false));
+sidebarDualityToggle.addEventListener("change", () => {
+  dualityToggle.checked = sidebarDualityToggle.checked;
+});
+dualityToggle.addEventListener("change", () => {
+  sidebarDualityToggle.checked = dualityToggle.checked;
+});
+
+sidebarRollButton.addEventListener("click", () => {
+  if (!sidebarSelectedTrait || traitRollButton.disabled) return;
+  traitRollButton.click();
+});
 
 tabs.forEach((tab) => {
   tab.addEventListener("click", () => {
@@ -14,7 +141,21 @@ tabs.forEach((tab) => {
 });
 
 await initializeLocalization();
+document.getElementById("clear-extension-storage").addEventListener("click", () => {
+  if (!confirm(t("confirm.clearExtensionStorage"))) return;
+  const extensionKeys = Object.keys(localStorage).filter((key) => key.startsWith(extensionStoragePrefix));
+  for (const key of extensionKeys) localStorage.removeItem(key);
+  document.getElementById("storage-clear-status").textContent = t("status.extensionStorageCleared");
+});
+OBR.onReady(() => {
+  isObrReady = true;
+  sidebarDualityToggle.checked = dualityToggle.checked;
+  OBR.action.setWidth(84).catch(() => {});
+  OBR.action.setHeight(600).catch(() => {});
+  syncSidebarTraits();
+});
 window.addEventListener("locale-changed", () => {
+  syncSidebarTraits();
   updateInventoryMode();
   if (typeof renderDomainCards === "function") renderDomainCards();
   const selectedSubClass = subClassSelect.value;
@@ -57,6 +198,9 @@ extraDiceNotationToggle.addEventListener("click", () => {
 });
 extraDiceNotationInput.addEventListener("input", () => {
   document.querySelector(".status-bar").classList.toggle("has-extra-dice-notation", !extraDiceNotationInput.hidden);
+  const debugKeywordEntered = extraDiceNotationInput.value.trim().toLowerCase() === "hidden";
+  document.getElementById("settings").classList.toggle("show-dice-plus", debugKeywordEntered);
+  document.getElementById("settings").classList.toggle("show-debug-tools", debugKeywordEntered);
   updateTraitRollButton();
 });
 let clearExtraNotationAfterRoll = false;
@@ -106,14 +250,106 @@ function getSelectedTrait() {
   return document.querySelector('.trait-toggle[aria-pressed="true"]')?.closest(".trait") ?? null;
 }
 
+const customRolls = document.getElementById("custom-rolls");
+const addCustomRollButton = document.getElementById("add-custom-roll");
+function updateCustomRollMode() {
+  const isActive = inventoryModeButton.dataset.mode === "active";
+  customRolls.querySelectorAll(".custom-roll-row").forEach((row) => {
+    row.classList.toggle("dicemode", isActive);
+    row.querySelectorAll("input:not([type=radio]), textarea, .custom-roll-controls button").forEach((control) => { control.disabled = isActive; });
+    const selector = row.querySelector(".custom-roll-select");
+    selector.disabled = !isActive;
+    const isTraitRoll = /^\[trait\s*:/i.test(row.querySelector('[data-field="notation"]').value.trim());
+    selector.classList.toggle("trait-roll-selector", isTraitRoll);
+    const adjustment = selector.dataset.adjustment || "none";
+    const isSelected = selector.getAttribute("aria-pressed") === "true";
+    selector.checked = isSelected;
+    selector.classList.toggle("roll-bonus", isActive && isSelected && isTraitRoll && adjustment === "bonus");
+    selector.classList.toggle("roll-penalty", isActive && isSelected && isTraitRoll && adjustment === "penalty");
+    const title = row.querySelector('[data-field="title"]').value.trim();
+    selector.setAttribute("aria-label", t(adjustment === "bonus" ? "traits.advantage" : adjustment === "penalty" ? "traits.disadvantage" : "customRolls.selected", { name: title }));
+    row.querySelector(".custom-roll-display-title").textContent = title;
+    row.querySelector(".custom-roll-display-description").textContent = row.querySelector('[data-field="description"]').value;
+    const notation = row.querySelector('[data-field="notation"]').value.trim();
+    const notationMatch = notation.match(/^\[(trait|damage|reaction|general):([^\]]+)\]$/i);
+    const inlineLabel = notationMatch?.[2].split("|", 2)[1]?.trim();
+    row.querySelector(".custom-roll-display-notation").textContent = inlineLabel || notation;
+  });
+  addCustomRollButton.hidden = isActive;
+}
+function bindCustomRollRow(row) {
+  row.querySelectorAll('[data-field]').forEach((field) => field.addEventListener("input", () => { updateCustomRollMode(); saveSheet(); }));
+  const selector = row.querySelector(".custom-roll-select");
+  selector.addEventListener("click", (event) => {
+    const isTraitRoll = /^\[trait\s*:/i.test(row.querySelector('[data-field="notation"]').value.trim());
+    const wasSelected = selector.getAttribute("aria-pressed") === "true";
+    const adjustment = selector.dataset.adjustment || "none";
+
+    if (isTraitRoll) {
+      if (!wasSelected) {
+        customRolls.querySelectorAll('.custom-roll-select[aria-pressed="true"]').forEach((other) => {
+          other.setAttribute("aria-pressed", "false");
+          other.checked = false;
+          other.dataset.adjustment = "none";
+        });
+        document.querySelectorAll('.trait-toggle[aria-pressed="true"], .weapon-roll-toggle[aria-pressed="true"]').forEach((button) => button.setAttribute("aria-pressed", "false"));
+        selector.setAttribute("aria-pressed", "true");
+        selector.dataset.adjustment = "none";
+      } else if (adjustment === "none") selector.dataset.adjustment = "bonus";
+      else if (adjustment === "bonus") selector.dataset.adjustment = "penalty";
+      else {
+        selector.setAttribute("aria-pressed", "false");
+        selector.checked = false;
+        selector.dataset.adjustment = "none";
+      }
+    } else {
+      selector.setAttribute("aria-pressed", String(!wasSelected));
+      selector.dataset.adjustment = "none";
+      if (!wasSelected) {
+        customRolls.querySelectorAll('.custom-roll-select[aria-pressed="true"]').forEach((other) => { if (other !== selector) { other.setAttribute("aria-pressed", "false"); other.checked = false; other.dataset.adjustment = "none"; } });
+        document.querySelectorAll('.trait-toggle[aria-pressed="true"], .weapon-roll-toggle[aria-pressed="true"]').forEach((button) => button.setAttribute("aria-pressed", "false"));
+      }
+    }
+    selector.checked = selector.getAttribute("aria-pressed") === "true";
+    updateCustomRollMode(); updateTraitRollButton(); updateRollDescription(); saveSheet();
+  });
+  row.querySelectorAll("[data-move]").forEach((button) => button.addEventListener("click", () => {
+    const sibling = button.dataset.move === "up" ? row.previousElementSibling : row.nextElementSibling;
+    if (sibling) customRolls.insertBefore(button.dataset.move === "up" ? row : sibling, button.dataset.move === "up" ? sibling : row);
+    saveSheet();
+  }));
+  row.querySelector("[data-delete]").addEventListener("click", () => {
+    const name = row.querySelector('[data-field="title"]').value.trim() || t("customRolls.title");
+    if (!confirm(t("customRolls.confirmDelete", { name }))) return;
+    row.remove(); updateTraitRollButton(); saveSheet();
+  });
+}
+function createCustomRollRow(values = {}) {
+  const row = document.createElement("div");
+  row.className = "custom-roll-row";
+  row.innerHTML = `<div class="custom-roll-content"><div class="custom-roll-edit-fields"><input data-field="title" type="text" placeholder="${t("customRolls.titlePlaceholder")}"><input data-field="description" type="text" placeholder="${t("customRolls.descriptionPlaceholder")}"><input data-field="notation" type="text" placeholder="${t("customRolls.notationPlaceholder")}"></div><input class="custom-roll-select" type="radio" name="custom-roll-selection" aria-label="${t("customRolls.selected", { name: "" })}"><div class="custom-roll-display-text"><div class="custom-roll-display-title"></div><div class="custom-roll-display-description"></div></div><div class="custom-roll-display-notation"></div></div><div class="custom-roll-controls"><button type="button" data-move="up" aria-label="${t("customRolls.moveUp")}">↑</button><button type="button" data-delete aria-label="${t("customRolls.delete")}">✕</button><button type="button" data-move="down" aria-label="${t("customRolls.moveDown")}">↓</button></div>`;
+  row.querySelector('[data-field="title"]').value = values.title || "";
+  row.querySelector('[data-field="description"]').value = values.description || "";
+  row.querySelector('[data-field="notation"]').value = values.notation || "";
+  customRolls.append(row); bindCustomRollRow(row); return row;
+}
+addCustomRollButton.addEventListener("click", () => { createCustomRollRow(); updateCustomRollMode(); saveSheet(); });
+
 function updateTraitRollButton() {
   if (!traitRollButton) return;
   const hasDamageSelection = Boolean(document.querySelector('.weapon-dice .weapon-roll-toggle[aria-pressed="true"]'));
   const hasExtraNotation = Boolean(extraDiceNotationInput?.value.trim());
-  traitRollButton.disabled = inventoryModeButton.dataset.mode !== "active" || (!getSelectedTrait() && !hasDamageSelection && !hasExtraNotation);
+  const hasCustomRoll = Boolean(customRolls?.querySelector('.custom-roll-select[aria-pressed="true"]'));
+  traitRollButton.disabled = inventoryModeButton.dataset.mode !== "active" || (!getSelectedTrait() && !hasDamageSelection && !hasExtraNotation && !hasCustomRoll);
+  if (typeof syncSidebarTraits === "function") syncSidebarTraits();
 }
 
 function updateRollDescription() {
+  const customSelection = customRolls?.querySelector('.custom-roll-select[aria-pressed="true"]')?.closest(".custom-roll-row");
+  if (customSelection && inventoryModeButton.dataset.mode === "active") {
+    sheetRollDescription.textContent = customSelection.querySelector('[data-field="title"]').value.trim() || customSelection.querySelector('[data-field="notation"]').value.trim();
+    return;
+  }
   if (lastRollSummary) {
     sheetRollDescription.textContent = lastRollSummary;
     return;
@@ -183,6 +419,10 @@ function updateInventoryMode() {
   inventoryModeButton.title = t("mode.title", { mode: t(`mode.${modeKey}`) });
   if (traitRollButton) traitRollButton.hidden = !isActive;
   document.getElementById("add-experience").hidden = isActive;
+  const addWeaponButton = document.getElementById("add-weapon");
+  if (addWeaponButton) addWeaponButton.hidden = isActive;
+  const addArmorButton = document.getElementById("add-armor");
+  if (addArmorButton) addArmorButton.hidden = isActive;
   const selectedTraitKey = getSelectedTrait()?.querySelector("h3").dataset.i18n?.replace("trait.", "");
   const damageDiceSelected = document.querySelector('.weapon-dice .weapon-roll-toggle[aria-pressed="true"]');
   const selectedWeaponTraitButton = Array.from(document.querySelectorAll(".weapon-trait .weapon-roll-toggle"))
@@ -204,7 +444,7 @@ function updateInventoryMode() {
       || (Boolean(selectedWeaponTrait) && !button.matches('[aria-pressed="true"]'));
   });
   document.querySelectorAll('input[type="number"]').forEach((input) => {
-    input.readOnly = isActive;
+    if (input.id !== "sidebar-hope-count") input.readOnly = isActive;
     input.disabled = false;
     input.classList.toggle("dicemode", isActive);
     input.dataset.tooltip ||= "Test";
@@ -241,7 +481,7 @@ function updateInventoryMode() {
     const label = track.querySelector(":scope > span");
     if (!label) return;
     if (track.classList.contains("condition-section-track")) {
-      label.textContent = t(isActive ? "labels.hpDice" : "labels.hp");
+      label.textContent = t("labels.hp");
     } else {
       const trackName = track.querySelector(".track-size")?.dataset.trackSize;
       if (trackName === "hope") label.textContent = t("labels.count");
@@ -289,21 +529,25 @@ function updateInventoryMode() {
   });
   updateTraitRollButton();
   updateRollDescription();
+  syncSidebarTraits();
 }
 
 inventoryModeButton.addEventListener("click", () => {
   inventoryModeButton.dataset.mode = inventoryModeButton.dataset.mode === "active" ? "passive" : "active";
   document.body.classList.toggle("edit-mode", inventoryModeButton.dataset.mode === "passive");
   addDomainCardCard.hidden = inventoryModeButton.dataset.mode !== "passive";
+  syncCharacterIdentity();
   updateInventoryMode();
+  updateCustomRollMode();
   saveSheet();
 });
 
 updateInventoryMode();
+updateCustomRollMode();
 document.body.classList.toggle("edit-mode", inventoryModeButton.dataset.mode === "passive");
 
 const domainCardList = document.querySelector(".domain-card-list");
-const domainCardsStorageKey = "daggerheart-domain-cards-v1";
+const domainCardsStorageKey = roomStorageKey("daggerheart-domain-cards-v1");
 const addDomainCardCard = document.createElement("button");
 addDomainCardCard.type = "button";
 addDomainCardCard.id = "add-domain-card";
@@ -330,8 +574,199 @@ function domainLabel(value) {
   return key ? t(`domainCards.domains.${key}`) : value;
 }
 
+const actionTraitKeys = ["agility", "strength", "finesse", "instinct", "presence", "knowledge", "evasion"];
+function renderActionInline(container, text) {
+  container.replaceChildren();
+  const pattern = /\[(trait|reaction|damage):([^\]|]+)(?:\|([^\]]*))?\]/g;
+  let cursor = 0;
+  let match;
+  while ((match = pattern.exec(text))) {
+    container.append(document.createTextNode(text.slice(cursor, match.index)));
+    const [rawTag, rawKind, rawValue, rawLabel] = match;
+    const kind = rawKind.toLowerCase();
+    let trait = null;
+    let notation = "";
+    if (kind === "damage") {
+      notation = rawValue.trim();
+    } else {
+      const separator = rawValue.indexOf(":");
+      const traitText = (separator < 0 ? rawValue : rawValue.slice(0, separator)).trim().toLowerCase();
+      trait = actionTraitKeys.find((key) => key === traitText || t(`trait.${key}`).toLowerCase() === traitText);
+      notation = separator < 0 ? "" : rawValue.slice(separator + 1).trim();
+    }
+    const actionLabel = rawLabel?.trim() || `${trait ? t(`trait.${trait}`) : kind}: ${notation || "Wurf"}`;
+    const valid = kind === "damage" ? Boolean(notation) : Boolean(trait);
+    if (!valid) {
+      container.append(document.createTextNode(rawTag));
+    } else {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "action-roll-tag";
+      button.textContent = actionLabel;
+      button.setAttribute("aria-label", `Roll ${actionLabel}`);
+      button.title = rawTag;
+      button.dataset.actionRollKind = kind;
+      if (trait) button.dataset.actionRollTrait = trait;
+      button.dataset.actionRollNotation = notation;
+      container.append(button);
+    }
+    cursor = match.index + rawTag.length;
+  }
+  container.append(document.createTextNode(text.slice(cursor)));
+}
+function renderActionText(container, text) {
+  renderActionInline(container, text);
+}
+function renderActionDescription(container, description) {
+  container.replaceChildren();
+  String(description || "").split(/\n\s*\n/).forEach((blockText) => {
+    const lines = blockText.split("\n");
+    const listLines = [];
+    let textLines = [];
+    const flushText = () => {
+      if (!textLines.length) return;
+      const paragraph = document.createElement("p");
+      renderActionInline(paragraph, textLines.join(" "));
+      container.append(paragraph);
+      textLines = [];
+    };
+    const flushList = () => {
+      if (!listLines.length) return;
+      const list = document.createElement("ul");
+      list.className = "domain-card-description-list";
+      listLines.splice(0).forEach((line) => {
+        const item = document.createElement("li");
+        renderActionInline(item, line);
+        list.append(item);
+      });
+      container.append(list);
+    };
+    lines.forEach((line) => {
+      const listItem = line.match(/^\s*[•*-]\s+(.+)/);
+      if (listItem) {
+        flushText();
+        listLines.push(listItem[1]);
+      } else {
+        flushList();
+        textLines.push(line);
+      }
+    });
+    flushText();
+    flushList();
+  });
+}
 
-document.querySelectorAll(".character-feature-block .character-card-header").forEach((header) => {
+document.addEventListener("click", (event) => {
+  const button = event.target.closest(".action-roll-tag");
+  if (!button) return;
+  const kind = button.dataset.actionRollKind;
+  const trait = button.dataset.actionRollTrait;
+  const notation = button.dataset.actionRollNotation;
+  document.dispatchEvent(new CustomEvent("daggerheart:action-roll", {
+    detail: { kind, trait, notation, label: button.textContent, duality: dualityToggle.checked },
+  }));
+});
+
+const notesEditor = document.getElementById("notes-editor");
+const notesHeadingFormat = document.getElementById("notes-heading-format");
+const notesToolbar = document.querySelector(".notes-toolbar");
+let notesSelection = null;
+function saveNotesSelection() {
+  const selection = window.getSelection();
+  if (selection?.rangeCount && notesEditor.contains(selection.anchorNode) && notesEditor.contains(selection.focusNode)) {
+    notesSelection = selection.getRangeAt(0).cloneRange();
+  }
+}
+function restoreNotesSelection() {
+  if (!notesSelection) return;
+  notesEditor.focus();
+  const selection = window.getSelection();
+  selection.removeAllRanges();
+  selection.addRange(notesSelection);
+}
+function syncNotesBlockFormat() {
+  const selection = window.getSelection();
+  const node = selection?.anchorNode;
+  const block = node && (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement)?.closest("p,h2,h3,blockquote");
+  notesHeadingFormat.value = block?.tagName === "H2" ? "h2" : block?.tagName === "H3" ? "h3" : "p";
+}
+notesEditor.addEventListener("keyup", syncNotesBlockFormat);
+notesEditor.addEventListener("mouseup", syncNotesBlockFormat);
+notesEditor.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter") return;
+  const selection = window.getSelection();
+  const node = selection?.anchorNode;
+  const block = node && (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement)?.closest("blockquote");
+  if (!block) return;
+  event.preventDefault();
+  const range = selection.getRangeAt(0);
+  const trailingContent = document.createRange();
+  trailingContent.setStart(range.endContainer, range.endOffset);
+  trailingContent.setEndAfter(block.lastChild || block);
+  const remainder = trailingContent.extractContents();
+  const paragraph = document.createElement("p");
+  if (remainder.childNodes.length) paragraph.append(remainder);
+  else paragraph.append(document.createElement("br"));
+  block.after(paragraph);
+  selection.removeAllRanges();
+  const paragraphRange = document.createRange();
+  paragraphRange.selectNodeContents(paragraph);
+  paragraphRange.collapse(false);
+  selection.addRange(paragraphRange);
+  syncNotesBlockFormat();
+  notesEditor.dispatchEvent(new Event("input", { bubbles: true }));
+});
+document.addEventListener("selectionchange", saveNotesSelection);
+const allowedNoteTags = new Set(["P", "BR", "STRONG", "B", "EM", "I", "UL", "OL", "LI", "H2", "H3", "BLOCKQUOTE", "S"]);
+function sanitizeNotes(html) {
+  const documentFragment = new DOMParser().parseFromString(html, "text/html");
+  const cleanNode = (node) => {
+    for (const child of Array.from(node.children)) {
+      cleanNode(child);
+      if (!allowedNoteTags.has(child.tagName)) child.replaceWith(...child.childNodes);
+      else Array.from(child.attributes).forEach((attribute) => child.removeAttribute(attribute.name));
+    }
+  };
+  cleanNode(documentFragment.body);
+  return documentFragment.body.innerHTML;
+}
+try {
+  const savedNotes = localStorage.getItem(notesStorageKey);
+  if (savedNotes) notesEditor.innerHTML = sanitizeNotes(savedNotes);
+} catch (error) {
+  console.warn("Could not read room-specific notes.", error);
+}
+notesEditor.addEventListener("input", () => {
+  try {
+    const safeNotes = sanitizeNotes(notesEditor.innerHTML);
+    localStorage.setItem(notesStorageKey, safeNotes);
+  } catch (error) {
+    console.warn("Could not save room-specific notes.", error);
+  }
+});
+notesToolbar.addEventListener("mousedown", (event) => {
+  if (event.target.closest("button, select")) {
+    saveNotesSelection();
+    if (event.target.closest("button")) event.preventDefault();
+  }
+});
+notesToolbar.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-note-command]");
+  if (!button) return;
+  restoreNotesSelection();
+  const command = button.dataset.noteCommand;
+  document.execCommand(command, false, button.dataset.noteValue || null);
+  notesEditor.dispatchEvent(new Event("input", { bubbles: true }));
+});
+notesHeadingFormat.addEventListener("change", () => {
+  restoreNotesSelection();
+  document.execCommand("formatBlock", false, notesHeadingFormat.value);
+  saveNotesSelection();
+  syncNotesBlockFormat();
+  notesEditor.dispatchEvent(new Event("input", { bubbles: true }));
+});
+
+ document.querySelectorAll(".character-feature-block .character-card-header").forEach((header) => {
   const feature = header.closest(".character-card");
   const toggleDescription = () => {
     const collapsed = feature.classList.toggle("collapsed");
@@ -346,8 +781,22 @@ document.querySelectorAll(".character-feature-block .character-card-header").for
 });
 
 function readDomainCards() {
-  const stored = JSON.parse(localStorage.getItem(domainCardsStorageKey) || "null");
-  if (Array.isArray(stored)) return stored;
+  let stored;
+  try {
+    const saved = localStorage.getItem(domainCardsStorageKey);
+    if (saved !== null) stored = JSON.parse(saved);
+  } catch (error) {
+    console.warn("Could not read the locally saved domain cards.", error);
+    return [];
+  }
+  if (stored !== undefined && stored !== null) {
+    const isValid = Array.isArray(stored) && stored.every((card) =>
+      card && typeof card === "object" && !Array.isArray(card)
+      && ["name", "level", "domain", "property", "cost", "description"].every((field) => typeof card[field] === "string"));
+    if (isValid) return stored;
+    console.warn("The locally saved domain cards have an invalid format.");
+    return [];
+  }
   return Array.from(domainCardList.querySelectorAll(".domain-card")).map((card) => ({
     name: card.querySelector(".domain-card-title").textContent,
     level: card.querySelector(".domain-card-level").textContent.match(/\d+/)?.[0] || "1",
@@ -359,7 +808,11 @@ function readDomainCards() {
 }
 let domainCards = readDomainCards();
 function saveDomainCards() {
-  localStorage.setItem(domainCardsStorageKey, JSON.stringify(domainCards));
+  try {
+    localStorage.setItem(domainCardsStorageKey, JSON.stringify(domainCards));
+  } catch (error) {
+    console.warn("Could not save the domain cards locally.", error);
+  }
 }
 function renderDomainCards() {
   domainCardList.replaceChildren();
@@ -373,7 +826,7 @@ function renderDomainCards() {
         <div class="domain-card-title-row"><h3 class="domain-card-title">${escapeHtml(card.name)}</h3><span class="domain-card-level">${t("domainCards.levelLabel", { level: escapeHtml(card.level) })}</span></div>
         <div class="domain-card-meta"><span class="domain-card-meta-left">${escapeHtml(domainLabel(card.domain))}</span><span class="domain-card-separator" aria-hidden="true">◆</span><span class="domain-card-meta-center">${escapeHtml(domainTypeLabel(card.property))}</span><span class="domain-card-separator" aria-hidden="true">◆</span><span class="domain-card-cost">${escapeHtml(card.cost)} <span class="domain-card-lightning" aria-label="${t("domainCards.recallCost")}" title="${t("domainCards.recallCost")}">ϟ</span></span></div>
       </header>
-      <div class="domain-card-content">${String(card.description).split(/\n\s*\n/).map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join("")}</div>
+      <div class="domain-card-content"></div>
       <div class="domain-card-edit-fields">
         <div class="domain-card-edit-title-row">
           <label>${t("domainCards.name")}<input data-field="name" aria-label="${t("domainCards.name")}" value="${escapeHtml(card.name)}"></label>
@@ -389,6 +842,7 @@ function renderDomainCards() {
           <div class="domain-card-edit-controls"><button type="button" data-move="up" aria-label="${t("domainCards.moveUp")}" title="${t("domainCards.moveUp")}">↑</button><button type="button" class="domain-card-delete delete-experience" aria-label="${t("domainCards.delete")}" title="${t("domainCards.delete")}">✕</button><button type="button" data-move="down" aria-label="${t("domainCards.moveDown")}" title="${t("domainCards.moveDown")}">↓</button></div>
         </div>
       </div>`;
+    renderActionDescription(article.querySelector(".domain-card-content"), card.description);
     const cardHeader = article.querySelector(".domain-card-header");
     const toggleDescription = () => {
       if (document.body.classList.contains("edit-mode")) return;
@@ -435,9 +889,7 @@ function renderDomainCardView(article, card) {
   article.querySelector(".domain-card-meta-center").textContent = domainTypeLabel(card.property);
   article.querySelector(".domain-card-cost").firstChild.textContent = `${card.cost} `;
   article.querySelector(".domain-card-header").setAttribute("aria-label", card.name);
-  article.querySelector(".domain-card-content").replaceChildren(...String(card.description).split(/\n\s*\n/).map((text) => {
-    const paragraph = document.createElement("p"); paragraph.textContent = text; return paragraph;
-  }));
+  renderActionDescription(article.querySelector(".domain-card-content"), card.description);
 }
 addDomainCardCard.addEventListener("click", () => {
   domainCards.push({ name: t("domainCards.newCard"), level: "1", domain: "", property: "", cost: "0", description: "" });
@@ -476,16 +928,16 @@ window.addEventListener("scroll", () => {
   hideFieldTooltip();
 }, true);
 
-const storageKey = "daggerheart-sheet-v1";
+const storageKey = roomStorageKey("daggerheart-sheet-v1");
 let restoringSheet = false;
 const experiences = document.getElementById("experiences");
-const featureStorageKey = "daggerheart-character-features-v1";
-const featureFieldNames = ["ancestry-title-1", "ancestry-description-1", "ancestry-title-2", "ancestry-description-2", "community-title", "community-description", "sub-class-foundation-title", "sub-class-foundation-description", "sub-class-specialization-title", "sub-class-specialization-description", "sub-class-mastery-title", "sub-class-mastery-description"];
+const featureStorageKey = roomStorageKey("daggerheart-character-features-v1");
+const featureFieldNames = ["ancestry-title-1", "ancestry-description-1", "ancestry-title-2", "ancestry-description-2", "community-title", "community-description", "hope-title", "hope-description", "transformation-title-1", "transformation-description-1", "transformation-title-2", "transformation-description-2", "sub-class-foundation-title", "sub-class-foundation-description", "sub-class-specialization-title", "sub-class-specialization-description", "sub-class-mastery-title", "sub-class-mastery-description"];
 const subClassFeatureTiers = ["foundation", "specialization", "mastery"];
 function syncSubClassFeatures(values) {
   subClassFeatureTiers.forEach((tier) => {
     document.querySelector(`[data-character-feature-title="sub-class-${tier}"]`).textContent = values[`sub-class-${tier}-title`] || t(`character.${tier}Feature`).toUpperCase();
-    document.querySelector(`[data-character-feature-description="sub-class-${tier}"]`).textContent = values[`sub-class-${tier}-description`] || "—";
+    renderActionDescription(document.querySelector(`[data-character-feature-description="sub-class-${tier}"]`), values[`sub-class-${tier}-description`] || "—");
   });
 }
 function readClassFeatures() {
@@ -506,7 +958,7 @@ function renderClassFeatures() {
     const displayCard = document.createElement("article");
     displayCard.className = "character-feature-entry";
     const title = document.createElement("h4"); title.textContent = feature.title || "—";
-    const description = document.createElement("p"); description.textContent = feature.description || "—";
+    const description = document.createElement("div"); description.className = "character-feature-description"; renderActionDescription(description, feature.description || "—");
     displayCard.append(title, description); displayList.append(displayCard);
     const editCard = document.createElement("div"); editCard.className = "character-feature-edit-card";
     const deleteButton = document.createElement("button"); deleteButton.type = "button"; deleteButton.className = "character-feature-delete"; deleteButton.textContent = "✕"; deleteButton.setAttribute("aria-label", t("character.deleteFeature")); deleteButton.title = t("character.deleteFeature");
@@ -518,27 +970,40 @@ function renderClassFeatures() {
     const titleInput = document.createElement("input"); titleInput.type = "text"; titleInput.value = feature.title; titleInput.addEventListener("input", () => { feature.title = titleInput.value; title.textContent = feature.title || "—"; saveClassFeatures(); });
     titleLabel.append(titleInput);
     const descriptionLabel = document.createElement("label"); descriptionLabel.className = "character-feature-edit-field"; descriptionLabel.textContent = t("character.classFeatureDescription");
-    const descriptionInput = document.createElement("textarea"); descriptionInput.value = feature.description; descriptionInput.addEventListener("input", () => { feature.description = descriptionInput.value; description.textContent = feature.description || "—"; saveClassFeatures(); });
+    const descriptionInput = document.createElement("textarea"); descriptionInput.value = feature.description; descriptionInput.addEventListener("input", () => { feature.description = descriptionInput.value; renderActionDescription(description, feature.description || "—"); saveClassFeatures(); });
     descriptionLabel.append(descriptionInput);
     const titleRow = document.createElement("div"); titleRow.className = "character-feature-title-row-edit";
     titleRow.append(titleLabel, deleteButton);
     editCard.append(titleRow, descriptionLabel); editList.append(editCard);
   });
 }
-function syncCharacterFeatures() {
+function syncCharacterFeatures(persist = true) {
   const values = Object.fromEntries(featureFieldNames.map((field) => [field, document.querySelector(`[data-character-feature-field="${field}"]`).value]));
-  document.querySelector('[data-character-feature-heading="ancestry"]').textContent = t("character.ancestryFeatures");
   document.querySelector('[data-character-feature-heading="community"]').textContent = t("character.communityFeatures");
   document.querySelector('[data-i18n="character.communityFeatureTitle"]').textContent = t("character.communityFeatureTitle");
   document.querySelector('[data-i18n="character.communityFeatureDescription"]').textContent = t("character.communityFeatureDescription");
   [1, 2].forEach((index) => {
     document.querySelector(`[data-character-feature-title="ancestry-${index}"]`).textContent = values[`ancestry-title-${index}`] || "—";
-    document.querySelector(`[data-character-feature-description="ancestry-${index}"]`).textContent = values[`ancestry-description-${index}`] || "—";
+    renderActionDescription(document.querySelector(`[data-character-feature-description="ancestry-${index}"]`), values[`ancestry-description-${index}`] || "—");
   });
   document.querySelector('[data-character-feature-title="community"]').textContent = values["community-title"] || "—";
-  document.querySelector('[data-character-feature-description="community"]').textContent = values["community-description"] || "—";
+  renderActionDescription(document.querySelector('[data-character-feature-description="community"]'), values["community-description"] || "—");
+  document.querySelector('[data-character-feature-title="hope"]').textContent = values["hope-title"] || "—";
+  renderActionDescription(document.querySelector('[data-character-feature-description="hope"]'), values["hope-description"] || "—");
+  [1, 2].forEach((index) => {
+    document.querySelector(`[data-character-feature-title="transformation-${index}"]`).textContent = values[`transformation-title-${index}`] || "—";
+    renderActionDescription(document.querySelector(`[data-character-feature-description="transformation-${index}"]`), values[`transformation-description-${index}`] || "—");
+  });
+  const transformationSelected = Boolean(document.querySelector('[data-character-field="transformation"]').value);
+  document.querySelector("[data-transformation-features]").hidden = !transformationSelected;
+  const origins = document.querySelector(".character-origins");
+  origins.classList.toggle("has-transformation", transformationSelected);
+  const visibleFields = Array.from(origins.children).filter((field) => field !== document.querySelector(".transformation-field") || transformationSelected).length;
+  origins.style.setProperty("--origin-column-count", String(visibleFields));
   syncSubClassFeatures(values);
-  try { localStorage.setItem(featureStorageKey, JSON.stringify(values)); } catch (error) { console.warn("Could not save character features locally.", error); }
+  if (persist) {
+    try { localStorage.setItem(featureStorageKey, JSON.stringify(values)); } catch (error) { console.warn("Could not save character features locally.", error); }
+  }
 }
 renderClassFeatures();
 document.querySelector('[data-character-feature-add="class"]').addEventListener("click", () => {
@@ -596,6 +1061,14 @@ function updateClassDomains() {
       document.documentElement.style.removeProperty(`--character-domain-${index + 1}`);
     }
   }
+  const [firstDomain, secondDomain] = domains;
+  if (firstDomain && secondDomain) {
+    const firstColor = getComputedStyle(document.documentElement).getPropertyValue(`--domain-${firstDomain}`).trim();
+    const secondColor = getComputedStyle(document.documentElement).getPropertyValue(`--domain-${secondDomain}`).trim();
+    document.documentElement.style.setProperty("--character-image-domain-glow", `linear-gradient(135deg, ${firstColor}, ${secondColor})`);
+  } else {
+    document.documentElement.style.removeProperty("--character-image-domain-glow");
+  }
 }
 function updateSubClassOptions(selectedValue = subClassSelect.value) {
   const classKey = document.getElementById("character-class-input").value;
@@ -608,6 +1081,70 @@ document.getElementById("character-class-input").addEventListener("change", () =
   syncCharacterIdentity();
 });
 updateClassDomains();
+
+const characterImageInput = document.getElementById("character-image-input");
+const characterImageButton = document.getElementById("character-image-button");
+const characterImagePreview = document.getElementById("character-image-preview");
+try {
+  const savedImage = JSON.parse(localStorage.getItem(characterImageStorageKey) || "null");
+  if (savedImage && typeof savedImage.name === "string" && typeof savedImage.dataUrl === "string"
+      && savedImage.dataUrl.startsWith("data:image/")) {
+    characterImageButton.textContent = savedImage.name;
+    characterImagePreview.src = savedImage.dataUrl;
+    characterImagePreview.hidden = false;
+    characterImagePreview.tabIndex = 0;
+    characterImagePreview.setAttribute("role", "button");
+    characterImagePreview.setAttribute("aria-label", "Enlarge character portrait");
+  }
+} catch (error) {
+  console.warn("Could not read the room-specific character image.", error);
+}
+characterImagePreview.tabIndex = 0;
+characterImagePreview.setAttribute("role", "button");
+characterImagePreview.setAttribute("aria-label", "Enlarge character portrait");
+const toggleCharacterImageSize = () => {
+  const from = characterImagePreview.getBoundingClientRect();
+  characterImagePreview.classList.toggle("enlarged");
+  const to = characterImagePreview.getBoundingClientRect();
+  const scaleX = from.width / to.width;
+  const scaleY = from.height / to.height;
+  characterImagePreview.animate([
+    { transformOrigin: "top left", transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${scaleX}, ${scaleY})` },
+    { transformOrigin: "top left", transform: "none" },
+  ], { duration: 200, easing: "ease", fill: "both" }).onfinish = (event) => event.currentTarget.cancel();
+};
+characterImagePreview.addEventListener("click", toggleCharacterImageSize);
+characterImagePreview.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggleCharacterImageSize(); }
+});
+characterImageButton.addEventListener("click", () => characterImageInput.click());
+characterImageInput.addEventListener("change", () => {
+  const [file] = characterImageInput.files;
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    window.alert("Please select an image file.");
+    characterImageInput.value = "";
+    return;
+  }
+  const reader = new FileReader();
+  reader.addEventListener("load", () => {
+    try {
+      const dataUrl = reader.result;
+      if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/")) {
+        throw new Error("The selected image could not be read.");
+      }
+      localStorage.setItem(characterImageStorageKey, JSON.stringify({ name: file.name, dataUrl }));
+      characterImageButton.textContent = file.name;
+      characterImagePreview.src = dataUrl;
+      characterImagePreview.hidden = false;
+    } catch (error) {
+      console.warn("Could not save the room-specific character image.", error);
+      window.alert(error.message || "The image could not be saved for this Owlbear room.");
+    }
+  });
+  reader.addEventListener("error", () => window.alert("The selected image could not be read."));
+  reader.readAsDataURL(file);
+});
 
 function syncCharacterIdentity() {
   let selectedAncestries = 0;
@@ -622,7 +1159,17 @@ function syncCharacterIdentity() {
     }
   });
   updateClassDomains();
-  document.querySelector(".character-origins")?.classList.toggle("has-one-ancestry", selectedAncestries === 1);
+  const origins = document.querySelector(".character-origins");
+  origins.classList.toggle("has-one-ancestry", selectedAncestries === 1);
+  const transformationField = origins.querySelector(".transformation-field");
+  const transformationSelected = Boolean(transformationField.querySelector("select").value);
+  transformationField.hidden = !transformationSelected && !document.body.classList.contains("edit-mode");
+  document.querySelector("[data-transformation-features]").hidden = !transformationSelected;
+  origins.classList.toggle("has-transformation", transformationSelected);
+  const visibleFieldCount = Array.from(origins.children).filter((field) => getComputedStyle(field).display !== "none").length;
+  origins.style.setProperty("--origin-column-count", String(visibleFieldCount));
+  const featureColumns = document.querySelector(".character-feature-columns");
+  featureColumns.classList.toggle("has-transformation-features", transformationSelected);
 }
 document.querySelectorAll("[data-character-field]").forEach((input) => {
   input.addEventListener("input", () => {
@@ -638,11 +1185,54 @@ document.querySelectorAll("[data-character-field]").forEach((input) => {
   });
 });
 
+function getStableFormControls() {
+  const fields = Array.from(document.querySelectorAll(
+    'main input:not(#experiences input):not(#import-json-file):not([data-character-field]):not([data-character-feature-field]):not([data-equipment-field]), main textarea:not([data-character-feature-field]):not([data-equipment-field]), #roll-duality-toggle',
+  )).filter((field) => !field.closest(".domain-card, .character-feature-edit-list, #custom-rolls"));
+  const entries = fields.map((field) => {
+    const key = field.dataset.saveKey || field.id || field.name || field.dataset.trackSize;
+    if (!key) throw new Error("A form field is missing a stable save key.");
+    return [key, field];
+  });
+  const keys = entries.map(([key]) => key);
+  if (new Set(keys).size !== keys.length) throw new Error("Form field save keys must be unique.");
+  return entries;
+}
+
+function getStableFormFieldEntries() {
+  return Object.fromEntries(getStableFormControls().map(([key, field]) => [
+    key,
+    field.type === "checkbox" ? { checked: field.checked } : { value: field.value },
+  ]));
+}
+
+function validateStableFormValues(values) {
+  if (!values || typeof values !== "object" || Array.isArray(values)) return false;
+  let controls;
+  try {
+    controls = getStableFormControls();
+  } catch {
+    return false;
+  }
+  const keys = controls.map(([key]) => key);
+  const savedKeys = Object.keys(values);
+  if (savedKeys.length !== keys.length || keys.some((key) => !Object.hasOwn(values, key))) return false;
+  return controls.every(([key, field]) => {
+    const value = values[key];
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    if (field.type === "checkbox") return typeof value.checked === "boolean" && Object.keys(value).length === 1;
+    return typeof value.value === "string" && Object.keys(value).length === 1;
+  });
+}
+
 function getSheetData() {
-  const fields = Array.from(document.querySelectorAll("main input:not(#experiences input):not([type=\"file\"]):not([data-character-field]), main textarea")).map((field) => ({
-    value: field.value,
-    checked: field.checked,
-  }));
+  const weaponSlots = Array.from(document.querySelectorAll(".weapon-slot")).map((slot) =>
+    Object.fromEntries(Array.from(slot.querySelectorAll("[data-equipment-field]")).map((field) => [field.dataset.equipmentField, field.value])),
+  );
+  const armorSlots = Array.from(document.querySelectorAll(".armor-slot")).map((slot) =>
+    Object.fromEntries(Array.from(slot.querySelectorAll("[data-equipment-field]")).map((field) => [field.dataset.equipmentField, field.value])),
+  );
+  const fields = getStableFormFieldEntries();
   const tracks = Array.from(document.querySelectorAll(".pips")).map((track) => ({
     id: track.dataset.track || null,
     marked: Array.from(track.children).map((pip) => pip.classList.contains("on")),
@@ -664,10 +1254,19 @@ function getSheetData() {
     fields,
     character: Object.fromEntries(Array.from(document.querySelectorAll("[data-character-field]")).map((input) => [input.dataset.characterField, input.value])),
     equipmentFields,
+    weaponSlots,
+    armorSlots,
     tracks,
     traits,
     experienceRows,
-    mode: inventoryModeButton.dataset.mode,
+    customRollRows: Array.from(customRolls.querySelectorAll(".custom-roll-row")).map((row) => ({
+      title: row.querySelector('[data-field="title"]').value,
+      description: row.querySelector('[data-field="description"]').value,
+      notation: row.querySelector('[data-field="notation"]').value,
+      selected: row.querySelector(".custom-roll-select").getAttribute("aria-pressed") === "true",
+      adjustment: row.querySelector(".custom-roll-select").dataset.adjustment || "none",
+    })),
+    mode: "active",
   };
 }
 
@@ -680,6 +1279,14 @@ function saveSheet() {
   }
 }
 
+function discardSavedSheet() {
+  try {
+    localStorage.removeItem(storageKey);
+  } catch (error) {
+    console.warn("Could not clear the invalid locally saved character sheet.", error);
+  }
+}
+
 function restoreSheet(data = null) {
   let saved = data;
   if (!saved) {
@@ -687,10 +1294,18 @@ function restoreSheet(data = null) {
       saved = JSON.parse(localStorage.getItem(storageKey) || "null");
     } catch (error) {
       console.warn("Could not read the locally saved character sheet.", error);
+      discardSavedSheet();
       return;
     }
   }
-  if (!saved || typeof saved !== "object") return;
+  if (!saved || typeof saved !== "object" || Array.isArray(saved) || !validateSheetBackup(saved)) {
+    if (data === null) {
+      console.warn("The locally saved character sheet has an invalid format; starting with default values.");
+      discardSavedSheet();
+      return;
+    }
+    throw new Error("The imported character sheet has an invalid format.");
+  }
 
   restoringSheet = true;
   try {
@@ -699,29 +1314,51 @@ function restoreSheet(data = null) {
         const value = saved.character[input.dataset.characterField];
         if (value !== undefined && value !== null) input.value = String(value);
       });
-      if (saved.character.level === undefined && saved.fields?.length) {
-        document.getElementById("character-name-input").value = String(saved.fields[0]?.value ?? saved.fields[0] ?? "");
-      }
       updateSubClassOptions(saved.character["sub-class"] || "");
       syncCharacterIdentity();
     }
-    if (Array.isArray(saved.fields)) {
-      const fields = document.querySelectorAll("main input:not(#experiences input):not(#import-json-file):not([data-character-field]), main textarea");
-      const firstField = fields[0];
-      const isLegacyFieldArray = typeof saved.fields[0] === "string" || typeof saved.fields[0] === "number";
-      if (isLegacyFieldArray && firstField) {
-        firstField.value = saved.fields[0];
-      } else {
-        fields.forEach((field, index) => {
-          const stored = saved.fields[index];
-          if (!stored) return;
-          if (field.type === "checkbox") {
-            field.checked = Boolean(stored.checked);
-          } else if (field.type !== "file") {
-            field.value = typeof stored === "object" ? stored.value ?? field.value : stored;
-          }
-        });
+    if (!validateStableFormValues(saved.fields)) throw new Error("Gespeicherte Formularwerte sind ungültig.");
+    getStableFormControls().forEach(([key, field]) => {
+      const stored = saved.fields[key];
+      if (field.type === "checkbox") field.checked = stored.checked;
+      else field.value = stored.value;
+    });
+
+    if (Array.isArray(saved.weaponSlots) && saved.weaponSlots.length) {
+      const slots = document.querySelector(".weapon-slots");
+      const templates = Array.from(slots.querySelectorAll(".weapon-slot"));
+      const template = templates[0];
+      while (slots.querySelectorAll(".weapon-slot").length > saved.weaponSlots.length) {
+        slots.lastElementChild.remove();
       }
+      while (slots.querySelectorAll(".weapon-slot").length < saved.weaponSlots.length) {
+        const clone = template.cloneNode(true);
+        slots.append(clone);
+        bindWeaponSlotControls(clone);
+      }
+      Array.from(slots.querySelectorAll(".weapon-slot")).forEach((slot, index) => {
+        Object.entries(saved.weaponSlots[index] || {}).forEach(([key, value]) => {
+          const field = slot.querySelector(`[data-equipment-field="${key}"]`);
+          if (field) field.value = String(value ?? "");
+        });
+      });
+    }
+
+    if (Array.isArray(saved.armorSlots) && saved.armorSlots.length) {
+      const slots = document.querySelector(".armor-slots");
+      const template = slots.querySelector(".armor-slot");
+      while (slots.querySelectorAll(".armor-slot").length > saved.armorSlots.length) slots.lastElementChild.remove();
+      while (slots.querySelectorAll(".armor-slot").length < saved.armorSlots.length) {
+        const clone = template.cloneNode(true);
+        slots.append(clone);
+        bindArmorSlotControls(clone);
+      }
+      Array.from(slots.querySelectorAll(".armor-slot")).forEach((slot, index) => {
+        Object.entries(saved.armorSlots[index] || {}).forEach(([key, value]) => {
+          const field = slot.querySelector(`[data-equipment-field="${key}"]`);
+          if (field) field.value = String(value ?? "");
+        });
+      });
     }
 
     if (saved.equipmentFields && typeof saved.equipmentFields === "object") {
@@ -730,6 +1367,15 @@ function restoreSheet(data = null) {
         if (typeof value === "string") field.value = value;
       });
     }
+
+    customRolls.replaceChildren();
+    (saved.customRollRows || []).forEach((values) => {
+      const row = createCustomRollRow(values);
+      row.querySelector(".custom-roll-select").checked = values.selected === true;
+      row.querySelector(".custom-roll-select").setAttribute("aria-pressed", String(values.selected === true));
+      row.querySelector(".custom-roll-select").dataset.adjustment = values.adjustment || "none";
+    });
+    updateCustomRollMode();
 
     if (Array.isArray(saved.experienceRows)) {
       experiences.replaceChildren();
@@ -747,10 +1393,9 @@ function restoreSheet(data = null) {
       toggle.setAttribute("aria-pressed", "false");
       toggle.setAttribute("data-roll-adjustment", "none");
     });
-    if (saved.mode === "active" || saved.mode === "passive") {
-      inventoryModeButton.dataset.mode = saved.mode;
-    }
+    inventoryModeButton.dataset.mode = "active";
     updateInventoryMode();
+    updateCustomRollMode();
     document.body.classList.toggle("edit-mode", inventoryModeButton.dataset.mode === "passive");
     addDomainCardCard.hidden = inventoryModeButton.dataset.mode !== "passive";
 
@@ -772,6 +1417,9 @@ function restoreSheet(data = null) {
       });
     }
     refreshTrackSizes();
+  } catch (error) {
+    if (data !== null) throw error;
+    console.warn("Could not restore the locally saved character sheet.", error);
   } finally {
     restoringSheet = false;
   }
@@ -823,7 +1471,41 @@ traitRollButton?.addEventListener("click", () => {
     document.dispatchEvent(new CustomEvent("daggerheart:custom-roll", { detail: { notation, label: notation } }));
     return;
   }
-  if (!trait) return;
+  if (!trait) {
+    const selectedCustomRoll = customRolls.querySelector('.custom-roll-select[aria-pressed="true"]')?.closest(".custom-roll-row");
+    if (selectedCustomRoll) {
+      const notation = selectedCustomRoll.querySelector('[data-field="notation"]').value.trim();
+      const match = notation.match(/^\[(trait|damage|reaction|general):([^\]]+)\]$/i);
+      if (!match) { sheetRollDescription.textContent = "Invalid custom roll syntax."; return; }
+      const kind = match[1].toLowerCase();
+      const value = match[2].trim();
+      const label = selectedCustomRoll.querySelector('[data-field="title"]').value.trim() || value;
+      if (kind === "general") {
+        document.dispatchEvent(new CustomEvent("daggerheart:custom-roll", { detail: { notation: value, label } }));
+      } else if (kind === "trait") {
+        const [traitAndNotation, inlineLabel] = value.split("|", 2);
+        const separator = traitAndNotation.indexOf(":");
+        const traitValue = (separator < 0 ? traitAndNotation : traitAndNotation.slice(0, separator)).trim();
+        const traitKey = actionTraitKeys.find((key) => key === traitValue.toLowerCase() || t(`trait.${key}`).toLowerCase() === traitValue.toLowerCase());
+        if (!traitKey) { sheetRollDescription.textContent = "Invalid trait in custom roll."; return; }
+        const toggle = document.querySelector(`.trait h3[data-i18n="trait.${traitKey}"]`)?.closest(".trait")?.querySelector(".trait-toggle");
+        const adjustment = selectedCustomRoll.querySelector(".custom-roll-select").dataset.adjustment || "none";
+        document.dispatchEvent(new CustomEvent("daggerheart:action-roll", { detail: { kind, trait: traitKey, notation: separator < 0 ? "" : traitAndNotation.slice(separator + 1).trim(), label: inlineLabel?.trim() || label, adjustment, duality: dualityToggle.checked } }));
+      } else {
+        const separator = value.indexOf(":");
+        const traitValue = kind === "damage" ? "" : separator < 0 ? value : value.slice(0, separator).trim();
+        const diceValue = kind === "damage" ? value : separator < 0 ? "" : value.slice(separator + 1).trim();
+        const traitKey = actionTraitKeys.find((key) => key === traitValue.toLowerCase() || t(`trait.${key}`).toLowerCase() === traitValue.toLowerCase());
+        if ((kind === "trait" || kind === "reaction") && !traitKey) { sheetRollDescription.textContent = "Invalid trait in custom roll."; return; }
+        if (kind !== "damage" && !traitKey) { sheetRollDescription.textContent = "Invalid custom roll syntax."; return; }
+        const adjustment = kind === "trait" ? selectedCustomRoll.querySelector(".custom-roll-select").dataset.adjustment || "none" : undefined;
+        document.dispatchEvent(new CustomEvent("daggerheart:action-roll", { detail: { kind, trait: traitKey, notation: diceValue, label, duality: dualityToggle.checked, adjustment } }));
+      }
+      traitRollButton.disabled = true;
+      return;
+    }
+    return;
+  }
   const traitKey = trait.querySelector("h3").dataset.i18n?.replace("trait.", "") || "evasion";
   const traitName = t(`traits.${traitKey}`);
   const adjustment = trait.querySelector(".trait-toggle").getAttribute("data-roll-adjustment") || "none";
@@ -850,12 +1532,112 @@ traitRollButton?.addEventListener("click", () => {
       value: trait.querySelector('.trait-value input[type="number"]').value,
       adjustment,
       experienceEntries,
-      duality: document.getElementById("roll-duality-toggle").checked,
+      duality: dualityToggle.checked,
       extraNotation,
       description: rollDescription,
     },
   }));
   traitRollButton.focus();
+});
+
+function createWeaponSlot(index) {
+  const template = document.querySelector(".weapon-slot");
+  const slot = template.cloneNode(true);
+  slot.querySelector(".weapon-edit-controls")?.remove();
+  const prefix = `weapon-${Date.now()}-${index}`;
+  slot.querySelectorAll("[data-equipment-field]").forEach((field) => {
+    const old = field.dataset.equipmentField;
+    const suffix = old.replace(/^(primary|secondary)-/, "");
+    field.dataset.equipmentField = `${prefix}-${suffix}`;
+    if (field.matches("input, textarea")) field.value = "";
+    if (field instanceof HTMLSelectElement) field.selectedIndex = 0;
+  });
+  slot.querySelectorAll(".weapon-roll-toggle").forEach((button) => {
+    button.setAttribute("aria-pressed", "false");
+    button.disabled = true;
+  });
+  const controls = document.createElement("div");
+  controls.className = "domain-card-edit-controls weapon-edit-controls";
+  controls.innerHTML = `<button type="button" data-move="up" aria-label="${t("domainCards.moveUp")}" title="${t("domainCards.moveUp")}">↑</button><button type="button" class="domain-card-delete" aria-label="${t("domainCards.delete")}" title="${t("domainCards.delete")}">✕</button><button type="button" data-move="down" aria-label="${t("domainCards.moveDown")}" title="${t("domainCards.moveDown")}">↓</button>`;
+  slot.append(controls);
+  const nameField = slot.querySelector(".weapon-name span");
+  nameField.textContent = t("equipment.weaponName");
+  return slot;
+}
+
+document.getElementById("add-weapon")?.addEventListener("click", () => {
+  const slots = document.querySelector(".weapon-slots");
+  const slot = createWeaponSlot(slots.querySelectorAll(".weapon-slot").length);
+  slots.append(slot);
+  bindWeaponSlotControls(slot);
+  saveSheet();
+});
+
+function bindWeaponSlotControls(slot) {
+  slot.querySelector(".domain-card-delete")?.addEventListener("click", () => {
+    const name = slot.querySelector('.weapon-name input')?.value.trim() || t("equipment.weaponName");
+    if (!confirm(t("equipment.confirmDeleteWeapon", { name }))) return;
+    slot.remove();
+    saveSheet();
+  });
+  slot.querySelectorAll("[data-move]").forEach((button) => button.addEventListener("click", () => {
+    const slots = Array.from(document.querySelectorAll(".weapon-slot"));
+    const index = slots.indexOf(slot);
+    const target = index + (button.dataset.move === "up" ? -1 : 1);
+    if (target < 0 || target >= slots.length) return;
+    if (button.dataset.move === "up") slot.previousElementSibling.before(slot);
+    else slot.nextElementSibling.after(slot);
+    saveSheet();
+  }));
+}
+
+document.querySelectorAll(".weapon-slot").forEach((slot) => {
+  const controls = document.createElement("div");
+  controls.className = "domain-card-edit-controls weapon-edit-controls";
+  controls.innerHTML = `<button type="button" data-move="up" aria-label="${t("domainCards.moveUp")}" title="${t("domainCards.moveUp")}">↑</button><button type="button" class="domain-card-delete" aria-label="${t("domainCards.delete")}" title="${t("domainCards.delete")}">✕</button><button type="button" data-move="down" aria-label="${t("domainCards.moveDown")}" title="${t("domainCards.moveDown")}">↓</button>`;
+  slot.append(controls);
+  bindWeaponSlotControls(slot);
+});
+
+function bindArmorSlotControls(slot) {
+  if (!slot.querySelector(".armor-edit-controls")) {
+    const controls = document.createElement("div");
+    controls.className = "domain-card-edit-controls weapon-edit-controls armor-edit-controls";
+    controls.innerHTML = `<button type="button" data-move="up" aria-label="${t("domainCards.moveUp")}" title="${t("domainCards.moveUp")}">↑</button><button type="button" class="domain-card-delete" aria-label="${t("domainCards.delete")}" title="${t("domainCards.delete")}">✕</button><button type="button" data-move="down" aria-label="${t("domainCards.moveDown")}" title="${t("domainCards.moveDown")}">↓</button>`;
+    slot.append(controls);
+  }
+  slot.querySelector(".domain-card-delete").addEventListener("click", () => {
+    const name = slot.querySelector('[data-equipment-field$="armor-name"]')?.value.trim() || t("equipment.armorName");
+    if (!confirm(t("equipment.confirmDeleteArmor", { name }))) return;
+    slot.remove();
+    saveSheet();
+  });
+  slot.querySelectorAll("[data-move]").forEach((button) => button.addEventListener("click", () => {
+    const slots = Array.from(document.querySelectorAll(".armor-slot"));
+    const index = slots.indexOf(slot);
+    const target = index + (button.dataset.move === "up" ? -1 : 1);
+    if (target < 0 || target >= slots.length) return;
+    if (button.dataset.move === "up") slot.previousElementSibling.before(slot);
+    else slot.nextElementSibling.after(slot);
+    saveSheet();
+  }));
+}
+
+document.querySelectorAll(".armor-slot").forEach(bindArmorSlotControls);
+document.getElementById("add-armor")?.addEventListener("click", () => {
+  const slots = document.querySelector(".armor-slots");
+  const slot = slots.querySelector(".armor-slot").cloneNode(true);
+  slot.querySelector(".armor-edit-controls")?.remove();
+  const prefix = `armor-${Date.now()}-${slots.querySelectorAll(".armor-slot").length}`;
+  slot.querySelectorAll("[data-equipment-field]").forEach((field) => {
+    field.dataset.equipmentField = `${prefix}-${field.dataset.equipmentField.replace(/^armor-/, "")}`;
+    if (field.matches("input, textarea")) field.value = "";
+  });
+  slot.querySelectorAll('input[type="number"]').forEach((field) => { field.value = ""; });
+  slot.querySelectorAll("textarea").forEach((field) => { field.value = ""; });
+  slots.append(slot);
+  bindArmorSlotControls(slot);
+  saveSheet();
 });
 
 function clearAllRollSelections() {
@@ -1085,6 +1867,7 @@ function renderTrack(container, count) {
         trackPip.classList.toggle("on", isMarked);
         trackPip.setAttribute("aria-pressed", String(isMarked));
       });
+      syncSidebarHope();
       saveSheet();
     });
     container.appendChild(pip);
@@ -1103,13 +1886,19 @@ document.querySelectorAll(".pips").forEach((container) => {
   const track = container.dataset.track;
   const sizeInput = track && document.querySelector(`[data-track-size="${track}"]`);
   renderTrack(container, sizeInput ? sizeInput.value : container.dataset.count);
-  sizeInput?.addEventListener("input", () => renderTrack(container, sizeInput.value));
+  sizeInput?.addEventListener("input", () => {
+    renderTrack(container, sizeInput.value);
+    syncSidebarHope();
+  });
 });
 
 restoreSheet();
+syncSidebarTraits();
+syncSidebarHope();
 document.addEventListener("input", (event) => {
   if (event.target.matches("[data-character-field]")) return;
   if (event.target.matches('#experiences input[type="text"]')) updateExperienceToggles();
+  if (event.target.matches('.trait-value input[type="number"], .evasion-trait input[type="number"]')) syncSidebarTraits();
   saveSheet();
 });
 document.addEventListener("change", (event) => {
@@ -1122,16 +1911,86 @@ document.addEventListener("click", (event) => {
 });
 window.addEventListener("beforeunload", saveSheet);
 
+function validateSheetBackup(sheet) {
+  return sheet && typeof sheet === "object" && !Array.isArray(sheet)
+    && sheet.version === 1
+    && validateStableFormValues(sheet.fields)
+    && (sheet.character === undefined || (sheet.character && typeof sheet.character === "object" && !Array.isArray(sheet.character)
+      && Object.values(sheet.character).every((value) => typeof value === "string" || typeof value === "number")))
+    && (sheet.equipmentFields === undefined || (sheet.equipmentFields && typeof sheet.equipmentFields === "object" && !Array.isArray(sheet.equipmentFields)
+      && Object.values(sheet.equipmentFields).every((value) => typeof value === "string")))
+    && (sheet.weaponSlots === undefined || (Array.isArray(sheet.weaponSlots) && sheet.weaponSlots.every((slot) => slot && typeof slot === "object" && !Array.isArray(slot)
+      && Object.values(slot).every((value) => typeof value === "string"))))
+    && (sheet.armorSlots === undefined || (Array.isArray(sheet.armorSlots) && sheet.armorSlots.every((slot) => slot && typeof slot === "object" && !Array.isArray(slot)
+      && Object.values(slot).every((value) => typeof value === "string"))))
+    && Array.isArray(sheet.tracks) && sheet.tracks.every((track) => Array.isArray(track)
+      ? track.every((marked) => typeof marked === "boolean")
+      : track && typeof track === "object" && !Array.isArray(track)
+        && (track.id === undefined || track.id === null || typeof track.id === "string")
+        && (track.marked === undefined || (Array.isArray(track.marked) && track.marked.every((marked) => typeof marked === "boolean"))))
+    && Array.isArray(sheet.traits) && sheet.traits.every((trait) => trait && typeof trait === "object" && !Array.isArray(trait)
+      && (trait.id === undefined || trait.id === null || typeof trait.id === "string"))
+    && (sheet.customRollRows === undefined || (Array.isArray(sheet.customRollRows) && sheet.customRollRows.every((row) => row && typeof row === "object" && !Array.isArray(row)
+      && typeof row.title === "string" && typeof row.description === "string" && typeof row.notation === "string"
+      && (row.selected === undefined || typeof row.selected === "boolean")
+      && (row.adjustment === undefined || ["none", "bonus", "penalty"].includes(row.adjustment)))))
+    && Array.isArray(sheet.experienceRows) && sheet.experienceRows.every((row) => row && typeof row === "object" && !Array.isArray(row)
+      && (row.name === undefined || typeof row.name === "string")
+      && (row.value === undefined || typeof row.value === "string" || typeof row.value === "number"))
+    && ["active", "passive"].includes(sheet.mode);
+}
+
+function validateCharacterFeatures(features) {
+  return features && typeof features === "object" && !Array.isArray(features)
+    && Object.keys(features).every((key) => featureFieldNames.includes(key))
+    && Object.values(features).every((value) => typeof value === "string")
+    && featureFieldNames.every((key) => typeof features[key] === "string");
+}
+
+function validateClassFeatures(features) {
+  return Array.isArray(features) && features.every((feature) => feature && typeof feature === "object" && !Array.isArray(feature)
+    && typeof feature.title === "string" && typeof feature.description === "string");
+}
+
+function validateDomainCards(cards) {
+  return Array.isArray(cards) && cards.every((card) => card && typeof card === "object" && !Array.isArray(card)
+    && ["name", "level", "domain", "property", "cost", "description"].every((field) => typeof card[field] === "string"));
+}
+
+function readImportStorage(key) {
+  const value = localStorage.getItem(key);
+  return { exists: value !== null, value };
+}
+
+function writeImportStorage(key, value) {
+  localStorage.setItem(key, value);
+  if (localStorage.getItem(key) !== value) throw new Error("Die Daten konnten nicht vollständig gespeichert werden.");
+}
+
 document.getElementById("export-json").addEventListener("click", () => {
-  saveSheet();
-  const data = JSON.stringify(getSheetData(), null, 2);
-  const url = URL.createObjectURL(new Blob([data], { type: "application/json" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "daggerheart-dashboard.json";
-  link.click();
-  URL.revokeObjectURL(url);
-  document.getElementById("settings-status").textContent = "JSON export downloaded.";
+  const status = document.getElementById("settings-status");
+  let url;
+  try {
+    const sheetData = getSheetData();
+    const data = JSON.stringify({
+      version: 1,
+      sheet: sheetData,
+      domainCards,
+      characterFeatures: JSON.parse(localStorage.getItem(featureStorageKey) || "{}"),
+      classFeatures: JSON.parse(localStorage.getItem(`${featureStorageKey}-class-list`) || "[]"),
+    }, null, 2);
+    writeImportStorage(storageKey, JSON.stringify(sheetData));
+    url = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "daggerheart-dashboard.json";
+    link.click();
+    status.textContent = "JSON export downloaded.";
+  } catch (error) {
+    status.textContent = `Export failed: ${error.message || "Daten konnten nicht gelesen werden."}`;
+  } finally {
+    if (url) URL.revokeObjectURL(url);
+  }
 });
 
 document.getElementById("import-json").addEventListener("click", () => {
@@ -1143,20 +2002,84 @@ document.getElementById("import-json-file").addEventListener("change", async (ev
   if (!file) return;
   const status = document.getElementById("settings-status");
   try {
-    const imported = JSON.parse(await file.text());
-    const isCurrentFormat = imported && typeof imported === "object" && !Array.isArray(imported)
-      && imported.version === 1
-      && Array.isArray(imported.fields) && imported.fields.every((field) => field && typeof field === "object")
-      && Array.isArray(imported.tracks) && imported.tracks.every((track) => track && typeof track === "object")
-      && Array.isArray(imported.traits) && imported.traits.every((trait) => trait && typeof trait === "object")
-      && Array.isArray(imported.experienceRows) && imported.experienceRows.every((row) => row && typeof row === "object")
-      && ["active", "passive"].includes(imported.mode);
-    if (!isCurrentFormat) throw new Error(t("errors.unsupportedJson"));
-    restoreSheet(imported);
-    saveSheet();
+    let imported;
+    try {
+      imported = JSON.parse(await file.text());
+    } catch {
+      throw new Error("Die JSON-Datei ist fehlerhaft oder kann nicht gelesen werden.");
+    }
+    if (!imported || typeof imported !== "object" || Array.isArray(imported)) throw new Error(t("errors.unsupportedJson"));
+    const isFullBackup = imported && typeof imported === "object" && !Array.isArray(imported)
+      && imported.version === 1 && validateSheetBackup(imported.sheet)
+      && validateDomainCards(imported.domainCards)
+      && validateCharacterFeatures(imported.characterFeatures)
+      && validateClassFeatures(imported.classFeatures);
+    const hasBackupEnvelope = imported && typeof imported === "object" && !Array.isArray(imported)
+      && ["sheet", "domainCards", "characterFeatures", "classFeatures"].some((key) => key in imported);
+    const isLegacyBackup = !hasBackupEnvelope && validateSheetBackup(imported);
+    if (!isFullBackup && !isLegacyBackup) throw new Error(t("errors.unsupportedJson"));
+    const sheetToStore = isFullBackup ? imported.sheet : imported;
+    if (!validateSheetBackup(sheetToStore)) {
+      throw new Error("Das Backup verwendet ein nicht unterstütztes Formularformat.");
+    }
+    const replacements = isFullBackup
+      ? [
+        { key: storageKey, value: JSON.stringify(imported.sheet) },
+        { key: domainCardsStorageKey, value: JSON.stringify(imported.domainCards) },
+        { key: featureStorageKey, value: JSON.stringify(imported.characterFeatures) },
+        { key: `${featureStorageKey}-class-list`, value: JSON.stringify(imported.classFeatures) },
+      ]
+      : [{ key: storageKey, value: JSON.stringify(imported) }];
+    const previous = replacements.map(({ key }) => ({ key, ...readImportStorage(key) }));
+    const previousSheet = getSheetData();
+    const previousDomainCards = domainCards;
+    const previousClassFeatures = classFeatures;
+    const previousCharacterFeatures = Object.fromEntries(featureFieldNames.map((field) => [field,
+      document.querySelector(`[data-character-feature-field="${field}"]`).value]));
+    let storageAttempted = false;
+    try {
+      storageAttempted = true;
+      replacements.forEach(({ key, value }) => writeImportStorage(key, value));
+      restoreSheet(isFullBackup ? imported.sheet : imported);
+      if (isFullBackup) {
+        domainCards = imported.domainCards;
+        classFeatures = imported.classFeatures;
+        featureFieldNames.forEach((field) => {
+          document.querySelector(`[data-character-feature-field="${field}"]`).value = imported.characterFeatures[field];
+        });
+        syncCharacterFeatures(false);
+        renderDomainCards();
+        renderClassFeatures();
+      }
+    } catch (error) {
+      if (storageAttempted) {
+        for (const item of previous.reverse()) {
+          try {
+            if (item.exists) localStorage.setItem(item.key, item.value);
+            else localStorage.removeItem(item.key);
+          } catch (rollbackError) {
+            console.warn(`Could not restore local storage key ${item.key}.`, rollbackError);
+          }
+        }
+      }
+      domainCards = previousDomainCards;
+      classFeatures = previousClassFeatures;
+      featureFieldNames.forEach((field) => {
+        document.querySelector(`[data-character-feature-field="${field}"]`).value = previousCharacterFeatures[field];
+      });
+      try {
+        restoreSheet(previousSheet);
+        syncCharacterFeatures(false);
+        renderDomainCards();
+        renderClassFeatures();
+      } catch (rollbackError) {
+        console.warn("Could not restore the previous interface state after import failed.", rollbackError);
+      }
+      throw error;
+    }
     status.textContent = "JSON imported successfully.";
   } catch (error) {
-    status.textContent = `Import failed: ${error.message}`;
+    status.textContent = `Import failed: ${error.message || "Datei konnte nicht gelesen werden."}`;
   } finally {
     event.target.value = "";
   }

@@ -2,9 +2,9 @@
   "tabs": {
     "character": "Character",
     "stats": "Traits & Stats",
-    "equipment": "Weapons, Armor",
+    "equipment": "Equipment",
     "domain": "Domain Cards",
-    "inventory": "Inventory, Gold"
+    "notes": "Notes"
   },
   "mode": {
     "active": "Dice mode",
@@ -29,9 +29,9 @@
     "major": "Major",
     "severe": "Severe",
     "count": "Count",
+    "hope": "Hope",
     "armor": "Armor",
-    "hp": "DMG",
-    "hpDice": "HP",
+    "hp": "HP",
     "stress": "Stress",
     "armorMaximum": "Max. available Armor slots",
     "hpMaximum": "Max. available Hit-Point slots",
@@ -41,6 +41,8 @@
     "settings": "Settings",
     "roll": "Roll",
     "rollWithHopeFear": "Roll with Hope/Fear",
+    "duality": "Duality",
+    "reaction": "Reaction",
     "rollNormal": "Normal roll (2d12)",
     "extraDiceNotation": "Additional dice notation",
     "extraDiceNotationPlaceholder": "e.g. 1d6+2",
@@ -49,7 +51,10 @@
     "checkConnection": "Check connection",
     "testRoll": "1d12 test roll",
     "exportJson": "Export JSON",
-    "importJson": "Import JSON"
+    "importJson": "Import JSON",
+    "clearExtensionStorage": "Clear extension storage",
+    "openFullExtension": "Open full extension",
+    "closeFullExtension": "Return to quick trait roller"
   },
   "app": {
     "title": "Daggerheart Dashboard"
@@ -65,8 +70,18 @@
     "class": "Class",
     "classDomains": "Domains",
     "subClass": "Sub-Class",
+    "spellcastTrait": "Spellcast Trait",
+    "transformation": "Transformation",
+    "transformationFeatures": "Transformation Features",
+    "transformationFeatureTitle1": "Transformation Feature 1 — Title",
+    "transformationFeatureDescription1": "Transformation Feature 1 — Description",
+    "transformationFeatureTitle2": "Transformation Feature 2 — Title",
+    "transformationFeatureDescription2": "Transformation Feature 2 — Description",
+    "transformations": {"demigod": "Demigod", "ghost": "Ghost", "reanimated": "Reanimated", "shapeshifter": "Shapeshifter", "vampire": "Vampire", "werewolf": "Werewolf"}, 
     "ancestryFeatures": "Ancestry Features",
-    "communityFeatures": "Community Features",
+    "ancestryFeatures1": "Ancestry Feature 1",
+    "ancestryFeatures2": "Ancestry Feature 2",
+    "communityFeatures": "Community Feature",
     "classFeatures": "Class Features",
     "subClassFeatures": "Sub-Class Features",
     "ancestryFeatureTitle1": "Ancestry 1 — Feature title",
@@ -75,6 +90,8 @@
     "ancestryFeatureDescription2": "Ancestry 2 — Description",
     "communityFeatureTitle": "Community — Feature title",
     "communityFeatureDescription": "Community — Description",
+    "hopeFeature": "Hope Feature",
+    "hopeDescription": "Hope Feature — Description",
     "classFeatureTitle": "Class — Feature title",
     "classFeatureDescription": "Class — Description",
     "addClassFeature": "+ Add Class Feature",
@@ -206,8 +223,13 @@
     }
   },
   "equipment": {
-    "activeWeapons": "Active Weapons",
-    "activeArmor": "Active Armor",
+    "activeWeapons": "Weapons",
+    "addWeapon": "Add Weapon",
+    "addArmor": "Add Armor",
+    "confirmDeleteArmor": "Delete armor “{name}”?",
+    "weaponName": "Weapon Name",
+    "confirmDeleteWeapon": "Delete weapon “{name}”?", 
+    "activeArmor": "Armor",
     "armorName": "Armour Name",
     "baseScore": "Base Score",
     "majorThreshold": "Major Threshold",
@@ -217,8 +239,8 @@
     "primary": "Primary",
     "secondary": "Secondary",
     "name": "Name",
-    "primaryWeapon": "Primary Weapon",
-    "secondaryWeapon": "Secondary Weapon",
+    "primaryWeapon": "Weapon Name",
+    "secondaryWeapon": "Weapon Name",
     "trait": "Trait",
     "selectTrait": "Select trait",
     "range": "Range",
@@ -247,6 +269,18 @@
     "secondaryDamage": "Secondary weapon damage dice and type",
     "secondaryFeature": "Secondary weapon feature"
   },
+  "customRolls": {
+    "title": "Custom Dice Rolls",
+    "add": "+ Add custom roll",
+    "delete": "Delete roll",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "confirmDelete": "Delete “{name}”?",
+    "titlePlaceholder": "Title",
+    "descriptionPlaceholder": "Description",
+    "notationPlaceholder": "[trait:agility:+2] / [damage:2d6] / [reaction:agility] / [general:2d8+3]",
+    "selected": "{name} selected"
+  },
   "sections": {
     "language": "Language",
     "threshold": "Threshold",
@@ -255,10 +289,15 @@
     "experiences": "Experiences",
     "dicePlus": "Dice+",
     "jsonImportExport": "JSON Import / Export",
-    "settings": "Settings"
+    "settings": "Information",
+    "documentation": "Documentation",
+    "debugTools": "Debug tools"
   },
   "info": {
-    "exportImport": "Export the saved field entries or import a previously exported JSON file."
+    "exportImport": "Export the saved field entries or import a previously exported JSON file.",
+    "legalNotices": "Daggerheart Dashboard is an independent community extension for Owlbear Rodeo and is not affiliated with or endorsed by Owlbear Rodeo, Darrington Press, or Dice+. Owlbear Rodeo, Daggerheart, and Dice+ are the property of their respective rights holders. Character data and preferences are stored locally; room and player information are used for the Dice+ integration.",
+    "legalLinksLabel": "Links:",
+    "languagePreference": "The language follows your browser setting by default. You can choose a language manually here."
   },
   "traits": {
     "selected": "{name} selected{adjustment}",
@@ -327,6 +366,9 @@
     "hopePips": "Spend a Hope to help an ally by rolling an 1d6 advantage die to add to an ally's roll.",
     "condition": "Test"
   },
+  "confirm": {
+    "clearExtensionStorage": "Clear all local storage for this extension? This action cannot be undone."
+  },
   "status": {
     "ready": "Ready.",
     "dicePlusConnecting": "Connecting to Dice+ in the room…",
@@ -347,6 +389,7 @@
     "rollWithoutResult": "Roll received, but without a result value.",
     "dicePlusRollFailed": "Dice+ could not execute the roll.",
     "dicePlusTestRollFailed": "Dice+ could not execute the test roll.",
+    "extensionStorageCleared": "Extension storage has been cleared.",
     "obrConnecting": "Connecting to Owlbear Rodeo…",
     "obrReadingPlayer": "OBR connected. Reading player information…",
     "obrPlayerFailed": "Could not read OBR player information: {error}",

@@ -2,9 +2,9 @@
   "tabs": {
     "character": "Charakter",
     "stats": "Werte & Eigenschaften",
-    "equipment": "Waffen, Rüstung",
+    "equipment": "Ausrüstung",
     "domain": "Domänenkarten",
-    "inventory": "Inventar, Gold"
+    "notes": "Aufzeichnungen"
   },
   "mode": {
     "active": "Würfelmodus",
@@ -15,7 +15,7 @@
     "title": "Mode: {mode}"
   },
   "trait": {
-    "agility": "Beweglichkeit",
+    "agility": "Bewegl.",
     "strength": "Stärke",
     "finesse": "Finesse",
     "instinct": "Instinkt",
@@ -29,9 +29,9 @@
     "major": "Schwer",
     "severe": "Kritisch",
     "count": "Anzahl",
+    "hope": "Hoffnung",
     "armor": "Rüstung",
     "hp": "Schaden",
-    "hpDice": "TP",
     "stress": "Stress",
     "armorMaximum": "Maximale Rüstungs-Slots",
     "hpMaximum": "Maximale Trefferpunkt-Slots",
@@ -41,6 +41,8 @@
     "settings": "Einstellungen",
     "roll": "Würfeln",
     "rollWithHopeFear": "Mit Hoffnung/Angst würfeln",
+    "duality": "Duality",
+    "reaction": "Reaction",
     "rollNormal": "Normaler Wurf (2W12)",
     "extraDiceNotation": "Zusätzliche Würfelnotation",
     "extraDiceNotationPlaceholder": "z. B. 1d6+2",
@@ -49,7 +51,10 @@
     "checkConnection": "Verbindung prüfen",
     "testRoll": "1d12-Testwurf",
     "exportJson": "JSON exportieren",
-    "importJson": "JSON importieren"
+    "importJson": "JSON importieren",
+    "clearExtensionStorage": "Extension-Speicher löschen",
+    "openFullExtension": "Vollständige Extension öffnen",
+    "closeFullExtension": "Zur Trait-Seitenleiste zurückkehren"
   },
   "app": {
     "title": "Daggerheart Dashboard"
@@ -65,8 +70,18 @@
     "class": "Klasse",
     "classDomains": "Domänen",
     "subClass": "Sub-Klasse",
+    "spellcastTrait": "Zauberattribut",
+    "transformation": "Transformation",
+    "transformationFeatures": "Transformationsmerkmale",
+    "transformationFeatureTitle1": "Transformationsmerkmal 1 — Titel",
+    "transformationFeatureDescription1": "Transformationsmerkmal 1 — Beschreibung",
+    "transformationFeatureTitle2": "Transformationsmerkmal 2 — Titel",
+    "transformationFeatureDescription2": "Transformationsmerkmal 2 — Beschreibung",
+    "transformations": {"demigod": "Halbgott", "ghost": "Geist", "reanimated": "Wiedererweckt", "shapeshifter": "Gestaltwandler", "vampire": "Vampir", "werewolf": "Werwolf"}, 
     "ancestryFeatures": "Ancestry-Features",
-    "communityFeatures": "Community-Features",
+    "ancestryFeatures1": "Ancestry-Feature 1",
+    "ancestryFeatures2": "Ancestry-Feature 2",
+    "communityFeatures": "Community-Feature",
     "classFeatures": "Klassen-Features",
     "subClassFeatures": "Sub-Klassen-Features",
     "ancestryFeatureTitle1": "Ancestry 1 — Feature-Titel",
@@ -75,6 +90,8 @@
     "ancestryFeatureDescription2": "Ancestry 2 — Beschreibung",
     "communityFeatureTitle": "Community – Feature-Titel",
     "communityFeatureDescription": "Community – Beschreibung",
+    "hopeFeature": "Hoffnungs-Feature",
+    "hopeDescription": "Hoffnungs-Feature — Beschreibung",
     "classFeatureTitle": "Class – Feature-Titel",
     "classFeatureDescription": "Class – Beschreibung",
     "addClassFeature": "+ Klassen-Feature hinzufügen",
@@ -207,8 +224,13 @@
     }
   },
   "equipment": {
-    "activeWeapons": "Aktive Waffen",
-    "activeArmor": "Aktive Rüstung",
+    "activeWeapons": "Waffen",
+    "addWeapon": "Waffe hinzufügen",
+    "addArmor": "Rüstung hinzufügen",
+    "confirmDeleteArmor": "Möchtest du die Rüstung „{name}“ wirklich löschen?",
+    "weaponName": "Waffenname",
+    "confirmDeleteWeapon": "Möchtest du die Waffe „{name}“ wirklich löschen?", 
+    "activeArmor": "Rüstung",
     "armorName": "Rüstungsname",
     "baseScore": "Grundwert",
     "majorThreshold": "Major-Schwelle",
@@ -218,8 +240,8 @@
     "primary": "Primär",
     "secondary": "Sekundär",
     "name": "Name",
-    "primaryWeapon": "Primärwaffe",
-    "secondaryWeapon": "Sekundärwaffe",
+    "primaryWeapon": "Waffenname",
+    "secondaryWeapon": "Waffenname",
     "trait": "Attribut",
     "selectTrait": "Attribut auswählen",
     "range": "Reichweite",
@@ -248,6 +270,18 @@
     "secondaryDamage": "Schadenswürfel und Typ der Sekundärwaffe",
     "secondaryFeature": "Merkmal der Sekundärwaffe"
   },
+  "customRolls": {
+    "title": "Eigene Würfe",
+    "add": "+ Wurf hinzufügen",
+    "delete": "Wurf löschen",
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten",
+    "confirmDelete": "„{name}“ wirklich löschen?",
+    "titlePlaceholder": "Titel",
+    "descriptionPlaceholder": "Beschreibung",
+    "notationPlaceholder": "[trait:agility:+2] / [damage:2d6] / [reaction:agility] / [general:2d8+3]",
+    "selected": "{name} ausgewählt"
+  },
   "sections": {
     "language": "Sprache",
     "threshold": "Schadensschwellen",
@@ -256,10 +290,15 @@
     "experiences": "Erfahrungen",
     "dicePlus": "Dice+",
     "jsonImportExport": "JSON-Import / -Export",
-    "settings": "Einstellungen"
+    "settings": "Informationen",
+    "documentation": "Dokumentation",
+    "debugTools": "Debug-Werkzeuge"
   },
   "info": {
-    "exportImport": "Exportiere gespeicherte Felder oder importiere eine zuvor exportierte JSON-Datei."
+    "exportImport": "Exportiere gespeicherte Felder oder importiere eine zuvor exportierte JSON-Datei.",
+    "legalNotices": "Daggerheart Dashboard ist eine unabhängige Community-Erweiterung für Owlbear Rodeo und wird weder von Owlbear Rodeo noch von Darrington Press oder Dice+ unterstützt oder autorisiert. Owlbear Rodeo, Daggerheart und Dice+ sind Eigentum ihrer jeweiligen Rechteinhaber. Charakterdaten und Einstellungen werden lokal gespeichert; Raum- und Spielerinformationen werden für die Dice+-Integration verwendet.",
+    "legalLinksLabel": "Links:",
+    "languagePreference": "Die Sprache richtet sich standardmäßig nach der Browsersprache. Hier kannst du sie manuell auswählen."
   },
   "fields": {
     "language": "Sprache",
@@ -313,6 +352,9 @@
     "activate": "{name} aktivieren",
     "deactivate": "{name} deaktivieren"
   },
+  "confirm": {
+    "clearExtensionStorage": "Den gesamten lokalen Speicher dieser Extension löschen? Diese Aktion kann nicht rückgängig gemacht werden."
+  },
   "status": {
     "ready": "Bereit.",
     "dicePlusConnecting": "Verbinde mit Dice+ im Raum …",
@@ -333,6 +375,7 @@
     "rollWithoutResult": "Wurf empfangen, aber ohne Ergebniswert.",
     "dicePlusRollFailed": "Dice+ konnte den Wurf nicht ausführen.",
     "dicePlusTestRollFailed": "Dice+ konnte den Testwurf nicht ausführen.",
+    "extensionStorageCleared": "Extension-Speicher wurde gelöscht.",
     "obrConnecting": "Verbinde mit Owlbear Rodeo …",
     "obrReadingPlayer": "OBR verbunden. Lese Spielerinformationen …",
     "obrPlayerFailed": "OBR-Spielerdaten konnten nicht gelesen werden: {error}",

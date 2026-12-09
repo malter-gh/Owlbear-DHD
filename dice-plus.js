@@ -288,6 +288,50 @@ async function rollTrait({ trait, value, adjustment = "none", experienceEntries 
   }
 }
 
+document.addEventListener("daggerheart:action-roll", (event) => {
+  const { kind, trait, notation, label, duality = true, adjustment } = event.detail || {};
+  traitRollQueue = traitRollQueue.then(async () => {
+    if (!player || !dicePlusReady || pendingRolls.size > 0) {
+      const message = !dicePlusReady ? "Dice+ ist nicht bereit." : "Bitte warte, bis der aktuelle Wurf abgeschlossen ist.";
+      status.textContent = message;
+      sheetRollDescription.title = message;
+      document.dispatchEvent(new CustomEvent("daggerheart:trait-roll-finished", { detail: { summary: message } }));
+      return;
+    }
+    let diceNotation = notation;
+    let rollTraitName = null;
+    if (kind === "trait") {
+      const traitLabel = t(`trait.${trait}`);
+      const traitBlock = document.querySelector(`.trait h3[data-i18n="trait.${trait}"]`)?.closest(".trait");
+      const input = traitBlock?.querySelector('input[type="number"]');
+      if (!input) throw new Error(`Trait value not found: ${trait}`);
+      const traitAdjustment = adjustment ?? traitBlock?.querySelector(".trait-toggle")?.dataset.rollAdjustment ?? "none";
+      const adjustmentNotation = traitAdjustment === "bonus" ? "+1d6" : traitAdjustment === "penalty" ? "-1d6" : "";
+      const activeExperiences = Array.from(document.querySelectorAll('.experience-toggle[aria-pressed="true"]'))
+        .map((toggle) => toggle.closest(".experience"))
+        .filter(Boolean)
+        .map((row) => Number(row.querySelector('input[type="number"]')?.value || 0));
+      const experienceNotation = activeExperiences.map((value) => `${value >= 0 ? "+" : ""}${value}`).join("");
+      const baseRoll = duality ? `1d12{Hope}+1d12{Fear}` : "2d12";
+      diceNotation = `${baseRoll}+${input.value}${experienceNotation}${adjustmentNotation}${notation ? (/^[+-]/.test(notation) ? "" : "+") + notation : ""}`;
+      rollTraitName = traitLabel;
+    } else if (kind === "reaction") {
+      const traitBlock = document.querySelector(`.trait h3[data-i18n="trait.${trait}"]`)?.closest(".trait");
+      const input = traitBlock?.querySelector('input[type="number"]');
+      if (!input) throw new Error(`Trait value not found: ${trait}`);
+      diceNotation = `${input.value}${notation ? (/^[+-]/.test(notation) ? "" : "+") + notation : ""}`;
+      rollTraitName = t(`trait.${trait}`);
+    }
+    result.textContent = "";
+    const sent = await sendRoll(diceNotation, label || (kind === "damage" ? "Damage" : kind === "reaction" ? "Reaction" : rollTraitName), true, label || diceNotation, rollTraitName);
+    if (!sent) console.warn("Aktionswurf konnte nicht gesendet werden:", status.textContent);
+  }).catch((error) => {
+    status.textContent = `Wurf fehlgeschlagen: ${errorMessage(error)}`;
+    sheetRollDescription.title = status.textContent;
+    console.error("Wurf fehlgeschlagen:", error);
+  });
+});
+
 document.addEventListener("daggerheart:custom-roll", (event) => {
   const { notation, label } = event.detail || {};
   traitRollQueue = traitRollQueue.then(async () => {
