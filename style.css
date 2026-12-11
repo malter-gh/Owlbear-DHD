@@ -309,6 +309,12 @@ textarea { resize: vertical; line-height: 1.45; }
 input:hover, textarea:hover, select:hover { border-color: #9787a7; }
 input[type="number"].dicemode:not([data-equipment-field]) { cursor: help; }
 input[type="number"].dicemode[data-equipment-field] { cursor: not-allowed; }
+input[type="number"].dicemode:read-only::-moz-number-spin-box { display: none; }
+input[type="number"].dicemode:read-only::-webkit-inner-spin-button,
+input[type="number"].dicemode:read-only::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
 input[type="text"].dicemode,
 select.dicemode,
 textarea.dicemode,
