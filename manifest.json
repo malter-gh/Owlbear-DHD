@@ -2,7 +2,7 @@
   "name": "Daggerheart Dashboard",
   "version": "0.5.0",
   "manifest_version": 1,
-  "description": "Interaktives Daggerheart Dashboard für Owlbear Rodeo.",
+  "description": "Interactive Daggerheart Dashboard for Owlbear Rodeo.",
   "action": {
     "title": "Daggerheart Dashboard",
     "icon": "https://malter-gh.github.io/Owlbear-DHD/icon.png",
