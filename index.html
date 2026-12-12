@@ -13,14 +13,15 @@
     </script>
   </head>
   <body>
-    <div class="sidebar" id="sidebar" aria-label="Quick trait roller">
+    <div class="sidebar" id="sidebar" aria-label="Quick trait roller" data-i18n-aria-label="buttons.quickTraitRoller">
       <button type="button" id="sidebar-expand" class="sidebar-expand" aria-label="Open full extension" title="Open full extension" data-i18n-aria-label="buttons.openFullExtension" data-i18n-title="buttons.openFullExtension">↦</button>
       <div class="sidebar-resource">
         <div class="sidebar-trait sidebar-hope">
-          <button type="button" id="sidebar-resource-label" class="sidebar-resource-cycle" aria-label="Change displayed track">
-            <span data-i18n="labels.hope">Hope</span>
-          </button>
-          <div class="sidebar-trait-value"><input id="sidebar-hope-count" type="number" min="0" max="6" step="1" value="0" aria-label="Current Hope"></div>
+          <div class="sidebar-resource-cycle"><span id="sidebar-resource-label" data-i18n="labels.hope">Hope</span></div>
+          <div class="sidebar-trait-value">
+            <input id="sidebar-hope-count" type="number" min="0" max="6" step="1" value="0" aria-label="Current Hope" data-i18n-aria-label="labels.hope">
+            <button type="button" id="sidebar-resource-next" class="sidebar-resource-next" aria-label="Change displayed track" title="Change displayed track" data-i18n-aria-label="buttons.changeDisplayedTrack" data-i18n-title="buttons.changeDisplayedTrack">↻</button>
+          </div>
         </div>
       </div>
       <hr class="sidebar-divider">
@@ -35,17 +36,17 @@
     <nav class="tabs" role="tablist">
       <button type="button" id="sidebar-collapse" class="sidebar-collapse" aria-label="Return to quick trait roller" title="Return to quick trait roller" data-i18n-aria-label="buttons.closeFullExtension" data-i18n-title="buttons.closeFullExtension">↤</button>
       <div class="tabs-scroll" role="presentation">
-        <button class="tab active" role="tab" data-tab="character" data-i18n="tabs.character">Character</button>
-        <button class="tab" role="tab" data-tab="stats" data-i18n="tabs.stats">Traits &amp; Stats</button>
-        <button class="tab" role="tab" data-tab="equipment" data-i18n="tabs.equipment">Weapons &amp; Armor</button>
-        <button class="tab" role="tab" data-tab="domain" data-i18n="tabs.domain">Domain Cards</button>
-        <button class="tab" role="tab" data-tab="notes" data-i18n="tabs.notes">Notes</button>
+        <button class="tab active" id="character-tab" role="tab" aria-controls="character" aria-selected="true" data-tab="character" data-i18n="tabs.character">Character</button>
+        <button class="tab" id="stats-tab" role="tab" aria-controls="stats" aria-selected="false" data-tab="stats" data-i18n="tabs.stats">Traits, Stats 'n' Rolls</button>
+        <button class="tab" id="equipment-tab" role="tab" aria-controls="equipment" aria-selected="false" data-tab="equipment" data-i18n="tabs.equipment">Weapons &amp; Armor</button>
+        <button class="tab" id="domain-tab" role="tab" aria-controls="domain" aria-selected="false" data-tab="domain" data-i18n="tabs.domain">Domain Cards</button>
+        <button class="tab" id="notes-tab" role="tab" aria-controls="notes" aria-selected="false" data-tab="notes" data-i18n="tabs.notes">Notes</button>
       </div>
       <div class="tab-controls" role="presentation">
-        <button type="button" class="mode-toggle settings-toggle" id="settings-tab" aria-label="Settings" title="Settings" data-i18n-aria-label="buttons.settings" data-i18n-title="buttons.settings">
+        <button type="button" class="mode-toggle settings-toggle" id="settings-tab" aria-controls="settings" aria-label="Settings" title="Settings" data-i18n-aria-label="buttons.settings" data-i18n-title="buttons.settings">
           <svg class="mode-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 10h2v7h-2zM12 7a1.2 1.2 0 1 0 0 2.4A1.2 1.2 0 0 0 12 7Z" fill="currentColor"/></svg>
         </button>
-        <button type="button" class="mode-toggle" id="inventory-mode" data-mode="active" aria-label="Inventory-Modus: active" aria-pressed="true" title="Modus: active" data-i18n-aria-label="mode.activeAria" data-i18n-title="mode.activeTitle">
+        <button type="button" class="mode-toggle" id="mode-toggle" data-mode="active" aria-label="Mode: Dice mode" aria-pressed="true" title="Mode: Dice mode" data-i18n-aria-label="mode.ariaLabel" data-i18n-title="mode.activeTitle">
           <svg class="mode-icon mode-icon-edit" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5V20h3.5L18.8 8.7l-3.5-3.5L4 16.5Zm17-10.2a1 1 0 0 0 0-1.4l-1.9-1.9a1 1 0 0 0-1.4 0l-1.7 1.7 3.5 3.5L21 6.3Z"/></svg>
           <svg class="mode-icon mode-icon-die" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2ZM7.5 8.5h.01M12 12h.01m4.49 3.5h.01" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/></svg>
         </button>
@@ -53,12 +54,12 @@
     </nav>
 
     <main>
-      <section id="character" class="page active" role="tabpanel">
+      <section id="character" class="page active" role="tabpanel" aria-labelledby="character-tab">
         <div class="character-sheet">
           <div class="character-identity character-heading">
             <div class="character-name"><label class="character-label" for="character-name-input" data-i18n="character.name">Name</label><input id="character-name-input" class="character-edit-input" type="text" data-character-field="name" aria-label="Name"><strong data-character="name">—</strong></div>
             <div><label class="character-label" for="character-pronouns-input" data-i18n="character.pronouns">Pronouns</label><input id="character-pronouns-input" class="character-edit-input" type="text" data-character-field="pronouns" aria-label="Pronouns"><strong data-character="pronouns">—</strong></div>
-            <div class="character-image-upload"><label class="character-label" for="character-image-input">Upload Image</label><input id="character-image-input" type="file" accept="image/*" hidden><button id="character-image-button" type="button">Upload</button><img id="character-image-preview" alt="Character portrait" hidden></div>
+            <div class="character-image-upload"><label class="character-label" for="character-image-input" data-i18n="character.uploadImage">Upload Image</label><input id="character-image-input" type="file" accept="image/*" hidden><button id="character-image-button" type="button" data-i18n="character.upload">Upload</button><img id="character-image-preview" alt="Character portrait" data-i18n-alt="character.portrait" hidden></div>
             <div class="character-level"><label class="character-label" for="character-level-input" data-i18n="character.level">Level</label><input id="character-level-input" class="character-edit-input" type="number" min="1" max="10" value="1" data-character-field="level" aria-label="Level"><strong data-character="level">1</strong></div>
           </div>
           <div class="character-origins character-panel">
@@ -87,7 +88,7 @@
               <div class="domain-card-content"><div class="character-feature-list"><article class="character-feature-entry"><h4 data-character-feature-title="hope">—</h4><p data-character-feature-description="hope">—</p></article></div><div class="character-feature-edit-list"><label class="character-feature-edit-field"><span data-i18n="character.hopeFeature">Hope Feature</span><input type="text" data-character-feature-field="hope-title"></label><label class="character-feature-edit-field"><span data-i18n="character.hopeDescription">Description</span><textarea data-character-feature-field="hope-description"></textarea></label></div></div>
             </article>
             <article class="character-card character-feature-block collapsed">
-              <header class="character-card-header" role="button" tabindex="0" aria-expanded="false"><div class="domain-card-title-row"><h3 class="domain-card-title"><span data-character-feature-heading="community">Community Features</span></h3></div></header>
+              <header class="character-card-header" role="button" tabindex="0" aria-expanded="false"><div class="domain-card-title-row"><h3 class="domain-card-title"><span data-character-feature-heading="community" data-i18n="character.communityFeaturesPlural">Community Features</span></h3></div></header>
               <div class="domain-card-content"><div class="character-feature-list" data-character-features="community"><article class="character-feature-entry"><h4 data-character-feature-title="community">—</h4><p data-character-feature-description="community">—</p></article></div><div class="character-feature-edit-list"><label class="character-feature-edit-field"><span data-i18n="character.communityFeatureTitle">Community – Feature title</span><input type="text" data-character-feature-field="community-title"></label><label class="character-feature-edit-field"><span data-i18n="character.communityFeatureDescription">Community – Description</span><textarea data-character-feature-field="community-description"></textarea></label></div></div>
             </article>
             <article class="character-card character-feature-block collapsed" data-transformation-features hidden>
@@ -101,12 +102,12 @@
           </article>
           <article class="character-card character-feature-block collapsed">
             <header class="character-card-header" role="button" tabindex="0" aria-expanded="false"><div class="domain-card-title-row"><h3 class="domain-card-title" data-i18n="character.subClassFeatures">Sub-Class Features</h3></div></header>
-            <div class="domain-card-content"><div class="character-feature-list" data-character-features="sub-class"><article class="character-feature-entry"><h4 data-character-feature-title="sub-class-foundation">FOUNDATION FEATURE</h4><p data-character-feature-description="sub-class-foundation">—</p></article><article class="character-feature-entry"><h4 data-character-feature-title="sub-class-specialization">SPECIALIZATION FEATURE</h4><p data-character-feature-description="sub-class-specialization">—</p></article><article class="character-feature-entry"><h4 data-character-feature-title="sub-class-mastery">MASTERY FEATURE</h4><p data-character-feature-description="sub-class-mastery">—</p></article></div><div class="character-feature-edit-list"><label class="character-feature-edit-field"><span data-i18n="character.foundationFeature">Foundation Feature</span><input type="text" data-character-feature-field="sub-class-foundation-title"></label><label class="character-feature-edit-field"><span data-i18n="character.foundationDescription">Description</span><textarea data-character-feature-field="sub-class-foundation-description"></textarea></label><label class="character-feature-edit-field"><span data-i18n="character.specializationFeature">Specialization Feature</span><input type="text" data-character-feature-field="sub-class-specialization-title"></label><label class="character-feature-edit-field"><span data-i18n="character.specializationDescription">Description</span><textarea data-character-feature-field="sub-class-specialization-description"></textarea></label><label class="character-feature-edit-field"><span data-i18n="character.masteryFeature">Mastery Feature</span><input type="text" data-character-feature-field="sub-class-mastery-title"></label><label class="character-feature-edit-field"><span data-i18n="character.masteryDescription">Description</span><textarea data-character-feature-field="sub-class-mastery-description"></textarea></label></div></div>
+            <div class="domain-card-content"><div class="character-feature-list" data-character-features="sub-class"><article class="character-feature-entry"><h4 data-character-feature-title="sub-class-foundation" data-i18n="character.foundationFeature">Foundation Feature</h4><p data-character-feature-description="sub-class-foundation">—</p></article><article class="character-feature-entry"><h4 data-character-feature-title="sub-class-specialization" data-i18n="character.specializationFeature">Specialization Feature</h4><p data-character-feature-description="sub-class-specialization">—</p></article><article class="character-feature-entry"><h4 data-character-feature-title="sub-class-mastery" data-i18n="character.masteryFeature">Mastery Feature</h4><p data-character-feature-description="sub-class-mastery">—</p></article></div><div class="character-feature-edit-list"><label class="character-feature-edit-field"><span data-i18n="character.foundationFeature">Foundation Feature</span><input type="text" data-character-feature-field="sub-class-foundation-title"></label><label class="character-feature-edit-field"><span data-i18n="character.foundationDescription">Description</span><textarea data-character-feature-field="sub-class-foundation-description"></textarea></label><label class="character-feature-edit-field"><span data-i18n="character.specializationFeature">Specialization Feature</span><input type="text" data-character-feature-field="sub-class-specialization-title"></label><label class="character-feature-edit-field"><span data-i18n="character.specializationDescription">Description</span><textarea data-character-feature-field="sub-class-specialization-description"></textarea></label><label class="character-feature-edit-field"><span data-i18n="character.masteryFeature">Mastery Feature</span><input type="text" data-character-feature-field="sub-class-mastery-title"></label><label class="character-feature-edit-field"><span data-i18n="character.masteryDescription">Description</span><textarea data-character-feature-field="sub-class-mastery-description"></textarea></label></div></div>
           </article>
         </div>
       </section>
 
-      <section id="stats" class="page" role="tabpanel">
+      <section id="stats" class="page" role="tabpanel" aria-labelledby="stats-tab">
         <div class="traits">
           <div class="trait"><h3 data-i18n="trait.agility">Agility</h3><div class="trait-value"><input data-save-key="trait-agility" type="number" value="0" aria-label="Agility Wert" data-i18n-tooltip="tooltips.agility" /><button type="button" class="trait-toggle" aria-label="Agility inaktiv" aria-pressed="false" title="Agility aktivieren"></button></div></div>
           <div class="trait"><h3 data-i18n="trait.strength">Strength</h3><div class="trait-value"><input data-save-key="trait-strength" type="number" value="0" aria-label="Strength Wert" data-i18n-tooltip="tooltips.strength" /><button type="button" class="trait-toggle" aria-label="Strength inaktiv" aria-pressed="false" title="Strength aktivieren"></button></div></div>
@@ -121,7 +122,7 @@
           <section class="stats-panel threshold-panel 1-2">
             <div class="section-heading">
               <h3 data-i18n="sections.threshold">Threshold</h3>
-              <button type="button" class="tooltip-trigger" aria-label="Threshold-Hinweis" aria-expanded="false" data-i18n-aria-label="tooltips.thresholdLabel" data-i18n-tooltip="tooltips.threshold">?</button>
+              <button type="button" class="tooltip-trigger" aria-label="Threshold help" aria-expanded="false" data-i18n-aria-label="tooltips.thresholdLabel" data-i18n-tooltip="tooltips.threshold">?</button>
             </div>
             <div class="thresholds">
               <span class="threshhold" data-i18n="labels.minor">Minor</span>
@@ -137,23 +138,23 @@
               <h3 data-i18n="sections.hope">Hope</h3>
               <button type="button" class="tooltip-trigger" aria-label="Hope-Regeln" aria-expanded="false" data-i18n-aria-label="tooltips.hopeLabel" data-i18n-tooltip="tooltips.hope">?</button>
             </div>
-            <div class="track"><span data-i18n="labels.count">Count</span><input class="track-size" type="number" min="1" max="6" value="6" data-save-key="track-hope-size" data-track-size="hope" aria-label="Hope maximum" data-i18n-aria-label="fields.hopeMaximum" /><div class="pips hope-pips" data-track="hope" data-count="6"></div><span>Max. available Hope slots</span></div>
+            <div class="track"><span data-i18n="labels.count">Count</span><input class="track-size" type="number" min="0" max="6" value="6" data-save-key="track-hope-size" data-track-size="hope" aria-label="Hope maximum" data-i18n-aria-label="fields.hopeMaximum" /><div class="pips hope-pips" data-track="hope" data-count="6"></div><span data-i18n="labels.hopeMaximum">Max. available Hope slots</span></div>
           </section>
 
-          <section class="stats-panel condition-section 1-2">
+          <section class="stats-panel status-indicators 1-2">
             <div class="section-heading">
-              <h3 data-i18n="sections.condition">Character Condition</h3>
-              <button type="button" class="tooltip-trigger" aria-label="Character Condition-Hinweis" aria-expanded="false" data-i18n-aria-label="tooltips.conditionLabel" data-i18n-tooltip="tooltips.condition">?</button>
+              <h3 data-i18n="sections.statusIndicators">Status Indicators</h3>
+              <button type="button" class="tooltip-trigger" aria-label="Status indicators help" aria-expanded="false" data-i18n-aria-label="tooltips.statusIndicatorsLabel" data-i18n-tooltip="tooltips.statusIndicators">?</button>
             </div>
             <div class="track armor-track"><span data-i18n="labels.armor">Armor</span><input class="track-size" type="number" min="0" max="12" value="6" data-save-key="track-armor-size" data-track-size="armor" aria-label="Armor maximum" data-i18n-aria-label="fields.armorMaximum" /><div class="pips armor-pips" data-track="armor" data-count="6"></div><span data-i18n="labels.armorMaximum">Max. available Armor slots</span></div>
-            <div class="track condition-section-track"><span data-i18n="labels.hp">HP</span><input class="track-size" type="number" min="1" max="12" value="6" data-save-key="track-hp-size" data-track-size="hp" aria-label="HP maximum" data-i18n-aria-label="fields.hpMaximum" /><div class="pips" data-track="hp" data-count="6"></div><span data-i18n="labels.hpMaximum">Max. available Hit-Point slots</span></div>
+            <div class="track status-indicators-track"><span data-i18n="labels.hp">HP</span><input class="track-size" type="number" min="1" max="12" value="6" data-save-key="track-hp-size" data-track-size="hp" aria-label="HP maximum" data-i18n-aria-label="fields.hpMaximum" /><div class="pips" data-track="hp" data-count="6"></div><span data-i18n="labels.hpMaximum">Max. available Hit-Point slots</span></div>
             <div class="track"><span data-i18n="labels.stress">Stress</span><input class="track-size" type="number" min="1" max="12" value="6" data-save-key="track-stress-size" data-track-size="stress" aria-label="Stress maximum" data-i18n-aria-label="fields.stressMaximum" /><div class="pips" data-track="stress" data-count="6"></div><span data-i18n="labels.stressMaximum">Max. available Stress slots</span></div>
           </section>
 
           <section class="stats-panel experiences-section 1-2">
             <div class="section-heading">
               <h3 data-i18n="sections.experiences">Experiences</h3>
-              <button type="button" class="tooltip-trigger" aria-label="Experiences-Hinweis" aria-expanded="false" data-i18n-aria-label="tooltips.experiencesLabel" data-i18n-tooltip="tooltips.experiences">?</button>
+              <button type="button" class="tooltip-trigger" aria-label="Experiences help" aria-expanded="false" data-i18n-aria-label="tooltips.experiencesLabel" data-i18n-tooltip="tooltips.experiences">?</button>
             </div>
             <div id="experiences">
             <div class="experience"><input type="text" placeholder="Experience" data-i18n-placeholder="fields.experience" /><div class="experience-value"><input type="number" value="2" /><button type="button" class="experience-toggle" aria-label="Experience passiv" aria-pressed="false" title="Experience aktivieren"></button></div><button type="button" class="delete-experience" title="Delete experience" aria-label="Delete experience" data-i18n-title="buttons.deleteExperience" data-i18n-aria-label="buttons.deleteExperience">✕</button></div>
@@ -170,9 +171,9 @@
         </div>
       </section>
 
-      <section id="equipment" class="page" role="tabpanel">
+      <section id="equipment" class="page" role="tabpanel" aria-labelledby="equipment-tab">
           <div class="section-heading equipment-heading">
-            <div class="equipment-tabs" role="tablist" aria-label="Equipment">
+            <div class="equipment-tabs" role="tablist" aria-label="Equipment" data-i18n-aria-label="labels.equipment">
               <button type="button" class="equipment-tab active" id="weapons-tab" role="tab" aria-controls="active-weapons" aria-selected="true" data-equipment-tab="weapons" data-i18n="equipment.activeWeapons">Active Weapons</button>
               <button type="button" class="equipment-tab" id="armor-tab" role="tab" aria-controls="active-armor" aria-selected="false" data-equipment-tab="armor" data-i18n="equipment.activeArmor">Active Armor</button>
             </div>
@@ -191,16 +192,6 @@
                 <label class="weapon-feature"><span data-i18n="equipment.feature">Feature</span><textarea rows="3" data-equipment-field="primary-feature" aria-label="Primary weapon feature" data-i18n-aria-label="equipment.primaryFeature"></textarea></label>
                 <label class="weapon-dice"><span data-i18n="equipment.damageDice">Damage Dice</span><div class="weapon-choice"><input type="text" data-equipment-field="primary-damage-dice" aria-label="Primary weapon damage dice" data-i18n-aria-label="equipment.primaryDamageDice" /><button type="button" class="weapon-roll-toggle" aria-label="Select damage dice for roll" data-i18n-aria-label="equipment.selectDamageDiceForRoll" aria-pressed="false"></button></div></label>
                 <label class="weapon-type"><span data-i18n="equipment.damageType">Damage Type</span><select data-equipment-field="primary-damage-type" aria-label="Primary weapon damage type" data-i18n-aria-label="equipment.primaryDamageType"><option value="magic" data-i18n="equipment.magic">Magic</option><option value="physical" data-i18n="equipment.physical">Phys.</option></select></label>
-              </div>
-            </section>
-            <section class="weapon-slot">
-              <div class="weapon-fields">
-                <label class="weapon-name"><span data-i18n="equipment.secondaryWeapon">Weapon Name</span><input type="text" placeholder="Name" data-equipment-field="secondary-name" aria-label="Weapon name" data-i18n-aria-label="equipment.secondaryName" /></label>
-                <label class="weapon-trait"><span data-i18n="equipment.trait">Trait</span><div class="weapon-choice"><select data-equipment-field="secondary-trait" aria-label="Secondary weapon trait" data-i18n-aria-label="equipment.secondaryTrait"><option value="" data-i18n="equipment.selectTrait">Select trait</option><option value="agility" data-i18n="trait.agility">Agility</option><option value="strength" data-i18n="trait.strength">Strength</option><option value="finesse" data-i18n="trait.finesse">Finesse</option><option value="instinct" data-i18n="trait.instinct">Instinct</option><option value="presence" data-i18n="trait.presence">Presence</option><option value="knowledge" data-i18n="trait.knowledge">Knowledge</option></select><button type="button" class="weapon-roll-toggle" aria-label="Select trait for roll" data-i18n-aria-label="equipment.selectTraitForRoll" aria-pressed="false"></button></div></label>
-                <label class="weapon-range"><span data-i18n="equipment.range">Range</span><select data-equipment-field="secondary-range" aria-label="Secondary weapon range" data-i18n-aria-label="equipment.secondaryRange"><option value="melee" data-i18n="equipment.melee">Melee</option><option value="veryClose" data-i18n="equipment.veryClose">Very Close</option><option value="close" data-i18n="equipment.close">Close</option><option value="far" data-i18n="equipment.far">Far</option><option value="veryFar" data-i18n="equipment.veryFar">Very Far</option></select></label>
-                <label class="weapon-feature"><span data-i18n="equipment.feature">Feature</span><textarea rows="3" data-equipment-field="secondary-feature" aria-label="Secondary weapon feature" data-i18n-aria-label="equipment.secondaryFeature"></textarea></label>
-                <label class="weapon-dice"><span data-i18n="equipment.damageDice">Damage Dice</span><div class="weapon-choice"><input type="text" data-equipment-field="secondary-damage-dice" aria-label="Secondary weapon damage dice" data-i18n-aria-label="equipment.secondaryDamageDice" /><button type="button" class="weapon-roll-toggle" aria-label="Select damage dice for roll" data-i18n-aria-label="equipment.selectDamageDiceForRoll" aria-pressed="false"></button></div></label>
-                <label class="weapon-type"><span data-i18n="equipment.damageType">Damage Type</span><select data-equipment-field="secondary-damage-type" aria-label="Secondary weapon damage type" data-i18n-aria-label="equipment.secondaryDamageType"><option value="magic" data-i18n="equipment.magic">Magic</option><option value="physical" data-i18n="equipment.physical">Phys.</option></select></label>
               </div>
             </section>
           </div>
@@ -222,47 +213,13 @@
           </div>
       </section>
 
-      <section id="domain" class="page" role="tabpanel">
-        <div class="domain-card-list">
-        <article class="domain-card" aria-label="Buch von Norai">
-          <header class="domain-card-header">
-            <div class="domain-card-title-row">
-              <h3 class="domain-card-title">Buch von Norai</h3>
-              <span class="domain-card-level">Stufe 3</span>
-            </div>
-            <div class="domain-card-meta">
-              <span class="domain-card-meta-left">Kodex</span><span class="domain-card-separator" aria-hidden="true">◆</span>
-              <span class="domain-card-meta-center">Zauberbuch</span><span class="domain-card-separator" aria-hidden="true">◆</span>
-              <span class="domain-card-cost">2 <span class="domain-card-lightning" aria-label="Rückrufkosten">ϟ</span></span>
-            </div>
-          </header>
-          <div class="domain-card-content">
-            <p><strong>Mystische Bindung:</strong> Ein erfolgreicher Zauberwurf bindet ein Ziel vorübergehend und kann fliegende Kreaturen zu Boden bringen.</p>
-            <p><strong>Feuerball:</strong> Bei einem erfolgreichen Zauberwurf explodiert ein Feuerball am Ziel. Betroffene Kreaturen weichen aus oder erleiden magischen Schaden.</p>
-          </div>
-        </article>
-        <article class="domain-card" aria-label="Abflug">
-          <header class="domain-card-header">
-            <div class="domain-card-title-row">
-              <h3 class="domain-card-title">Abflug</h3>
-              <span class="domain-card-level">Stufe 4</span>
-            </div>
-            <div class="domain-card-meta">
-              <span class="domain-card-meta-left">Knochen</span><span class="domain-card-separator" aria-hidden="true">◆</span>
-              <span class="domain-card-meta-center">Fähigkeit</span><span class="domain-card-separator" aria-hidden="true">◆</span>
-              <span class="domain-card-cost">1 <span class="domain-card-lightning" aria-label="Rückrufkosten">ϟ</span></span>
-            </div>
-          </header>
-          <div class="domain-card-content">
-            <p><strong>Markiere 1 Stress</strong>, um dich von einem gewillten verbundenen Charakter abzustoßen, in die Luft zu schleudern und einen Luftangriff gegen ein Ziel innerhalb weiter Distanz durchzuführen. Du erhältst einen Vorteil auf den Angriffswurf und darfst dem Schadenswurf <strong>1W10</strong> hinzufügen. Am Ende deiner Aktion landest du in unmittelbarer Distanz des Ziels.</p>
-          </div>
-        </article>
-        </div>
+      <section id="domain" class="page" role="tabpanel" aria-labelledby="domain-tab">
+        <div class="domain-card-list"></div>
       </section>
 
-      <section id="notes" class="page" role="tabpanel">
+      <section id="notes" class="page" role="tabpanel" aria-labelledby="notes-tab">
         <section class="notes-panel">
-          <div class="notes-toolbar" role="toolbar" aria-label="Notes formatting">
+          <div class="notes-toolbar" role="toolbar" aria-label="Notes formatting" data-i18n-aria-label="labels.notesFormatting">
             <button type="button" data-note-command="bold" aria-label="Bold"><strong>B</strong></button>
             <button type="button" data-note-command="italic" aria-label="Italic"><em>I</em></button>
             <button type="button" data-note-command="insertUnorderedList" aria-label="Bulleted list">• List</button>
@@ -279,9 +236,12 @@
         </section>
       </section>
 
-      <section id="settings" class="page" role="tabpanel">
+      <section id="settings" class="page" role="tabpanel" aria-labelledby="settings-tab">
         <header class="character-heading settings-heading">
-          <h2 data-i18n="sections.settings">Settings</h2>
+          <div>
+            <h2 data-i18n="sections.settings">Settings</h2>
+            <p class="extension-version">Daggerheart Dashboard Version 0.5.0</p>
+          </div>
           <a class="settings-documentation" href="https://github.com/malter-gh/Owlbear-DHD" target="_blank" rel="noopener noreferrer">
             <span data-i18n="sections.documentation">Documentation</span>
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3H3.5A1.5 1.5 0 0 0 2 4.5v8A1.5 1.5 0 0 0 3.5 14h8a1.5 1.5 0 0 0 1.5-1.5V10M8 2h6v6M14 2 7 9" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/></svg>
@@ -298,6 +258,7 @@
         <section class="settings-panel settings-json">
           <h3 data-i18n="sections.jsonImportExport">JSON Import / Export</h3>
           <p data-i18n="info.exportImport">Export the saved field entries or import a previously exported JSON file.</p>
+          <p data-i18n="info.backupImageExcluded">Character images are not included in backups.</p>
           <div class="settings-actions">
             <button type="button" id="export-json" class="add-btn" data-i18n="buttons.exportJson">Export JSON</button>
             <button type="button" id="import-json" class="add-btn" data-i18n="buttons.importJson">Import JSON</button>
@@ -315,10 +276,10 @@
         </section>
           <section class="settings-panel settings-dice-plus">
             <h3 data-i18n="sections.dicePlus">Dice+</h3>
-            <p id="dice-plus-status" class="settings-status" role="status" aria-live="polite" data-i18n="status.dicePlusConnecting">Verbinde mit Dice+ im Raum …</p>
+            <p id="dice-plus-status" class="settings-status" role="status" aria-live="polite" data-i18n="status.dicePlusConnecting">Connecting to Dice+ in the room…</p>
             <div class="settings-actions">
-              <button type="button" id="dice-plus-check" class="add-btn" disabled data-i18n="buttons.checkConnection">Verbindung prüfen</button>
-              <button type="button" id="dice-plus-test-roll" class="add-btn" disabled data-i18n="buttons.testRoll">1d12 Testwurf</button>
+              <button type="button" id="dice-plus-check" class="add-btn" disabled data-i18n="buttons.checkConnection">Check connection</button>
+              <button type="button" id="dice-plus-test-roll" class="add-btn" disabled data-i18n="buttons.testRoll">1d12 test roll</button>
             </div>
             <output id="dice-plus-result" class="settings-status" aria-live="polite"></output>
           </section>
@@ -326,10 +287,10 @@
 
     </main>
 
-    <footer class="status-bar" aria-label="Statusleiste">
+    <footer class="status-bar" aria-label="Status bar" data-i18n-aria-label="labels.statusBar">
       <p id="sheet-roll-description" class="status-roll-description" aria-live="polite"></p>
       <input id="extra-dice-notation" class="extra-dice-notation" type="text" placeholder="1d6+2" data-i18n-placeholder="buttons.extraDiceNotationPlaceholder" aria-label="Additional dice notation" data-i18n-aria-label="buttons.extraDiceNotation" autocomplete="off" hidden>
-      <button type="button" id="extra-dice-notation-toggle" class="extra-dice-notation-toggle" aria-label="Add dice notation" data-i18n-aria-label="buttons.extraDiceNotation">special dice notations</button>
+      <button type="button" id="extra-dice-notation-toggle" class="extra-dice-notation-toggle" aria-label="Add dice notation" data-i18n-aria-label="buttons.extraDiceNotation" data-i18n="buttons.specialDiceNotations">special dice notations</button>
       <label class="roll-mode-switch" for="roll-duality-toggle" aria-label="Roll with Hope/Fear" data-i18n-aria-label="buttons.rollWithHopeFear">
         <input type="checkbox" id="roll-duality-toggle" checked aria-label="Roll with Hope/Fear" data-i18n-aria-label="buttons.rollWithHopeFear">
         <span class="roll-mode-switch-track" aria-hidden="true"><span class="roll-mode-label roll-mode-duality" data-i18n="buttons.duality">Duality</span><span class="roll-mode-label roll-mode-reaction" data-i18n="buttons.reaction">Reaction</span></span>

@@ -9,10 +9,9 @@
   "mode": {
     "active": "Würfelmodus",
     "passive": "Editiermodus",
-    "activeAria": "Inventarmodus: {mode}",
+    "ariaLabel": "Modus: {mode}",
     "activeTitle": "Modus: {mode}",
-    "ariaLabel": "Inventory mode: {mode}",
-    "title": "Mode: {mode}"
+    "title": "Modus: {mode}"
   },
   "trait": {
     "agility": "Bewegl.",
@@ -35,7 +34,12 @@
     "stress": "Stress",
     "armorMaximum": "Maximale Rüstungs-Slots",
     "hpMaximum": "Maximale Trefferpunkt-Slots",
-    "stressMaximum": "Maximale Stress-Slots"
+    "stressMaximum": "Maximale Stress-Slots",
+    "hopeMaximum": "Maximale Hope-Slots",
+    "statusBar": "Statusleiste",
+    "hopeSlots": "Maximale Hope-Slots",
+    "equipment": "Ausrüstung",
+    "notesFormatting": "Notizformatierung"
   },
   "buttons": {
     "settings": "Einstellungen",
@@ -43,8 +47,8 @@
     "rollWithHopeFear": "Mit Hoffnung/Angst würfeln",
     "duality": "Duality",
     "reaction": "Reaction",
-    "rollNormal": "Normaler Wurf (2W12)",
     "extraDiceNotation": "Zusätzliche Würfelnotation",
+    "specialDiceNotations": "Spezielle Würfelnotationen",
     "extraDiceNotationPlaceholder": "z. B. 1d6+2",
     "addExperience": "Experience hinzufügen",
     "deleteExperience": "Experience entfernen",
@@ -54,7 +58,9 @@
     "importJson": "JSON importieren",
     "clearExtensionStorage": "Extension-Speicher löschen",
     "openFullExtension": "Vollständige Extension öffnen",
-    "closeFullExtension": "Zur Trait-Seitenleiste zurückkehren"
+    "closeFullExtension": "Zur Trait-Seitenleiste zurückkehren",
+    "changeDisplayedTrack": "Angezeigte Ressource wechseln",
+    "quickTraitRoller": "Schnellzugriff auf Traits"
   },
   "app": {
     "title": "Daggerheart Dashboard"
@@ -63,7 +69,6 @@
     "name": "Name",
     "pronouns": "Pronomen",
     "level": "Stufe",
-    "ancestry": "Ancestry",
     "ancestry1": "Ancestry 1",
     "ancestry2": "Ancestry 2",
     "community": "Community",
@@ -77,11 +82,20 @@
     "transformationFeatureDescription1": "Transformationsmerkmal 1 — Beschreibung",
     "transformationFeatureTitle2": "Transformationsmerkmal 2 — Titel",
     "transformationFeatureDescription2": "Transformationsmerkmal 2 — Beschreibung",
-    "transformations": {"demigod": "Halbgott", "ghost": "Geist", "reanimated": "Wiedererweckt", "shapeshifter": "Gestaltwandler", "vampire": "Vampir", "werewolf": "Werwolf"}, 
-    "ancestryFeatures": "Ancestry-Features",
+    "transformations": {
+      "demigod": "Halbgott",
+      "ghost": "Geist",
+      "reanimated": "Wiedererweckt",
+      "shapeshifter": "Gestaltwandler",
+      "vampire": "Vampir",
+      "werewolf": "Werwolf"
+    },
     "ancestryFeatures1": "Ancestry-Feature 1",
     "ancestryFeatures2": "Ancestry-Feature 2",
-    "communityFeatures": "Community-Feature",
+    "communityFeaturesPlural": "Community-Features",
+    "uploadImage": "Bild hochladen",
+    "upload": "Hochladen",
+    "portrait": "Charakterporträt",
     "classFeatures": "Klassen-Features",
     "subClassFeatures": "Sub-Klassen-Features",
     "ancestryFeatureTitle1": "Ancestry 1 — Feature-Titel",
@@ -98,8 +112,11 @@
     "deleteFeature": "Feature löschen",
     "confirmDeleteFeature": "Soll dieses Feature wirklich gelöscht werden?",
     "foundationFeature": "GRUNDLAGEN-FEATURE",
+    "foundationDescription": "Beschreibung des Grundlagen-Features",
     "specializationFeature": "SPEZIALISIERUNGS-FEATURE",
+    "specializationDescription": "Beschreibung des Spezialisierungs-Features",
     "masteryFeature": "MEISTERSCHAFTS-FEATURE",
+    "masteryDescription": "Beschreibung des Meisterschafts-Features", 
     "ancestries": {
       "aetheris": "Aetheris",
       "clank": "Klangwerk",
@@ -169,9 +186,6 @@
       "schoolOfKnowledge": "Schule des Wissens",
       "schoolOfWar": "Schule des Krieges"
     },
-    "domain1":
- "Domäne 1",
-    "domain2": "Domäne 2",
     "communities": {
       "duneborne": "Dünenvolk",
       "freeborne": "Freiheitsvolk",
@@ -229,7 +243,7 @@
     "addArmor": "Rüstung hinzufügen",
     "confirmDeleteArmor": "Möchtest du die Rüstung „{name}“ wirklich löschen?",
     "weaponName": "Waffenname",
-    "confirmDeleteWeapon": "Möchtest du die Waffe „{name}“ wirklich löschen?", 
+    "confirmDeleteWeapon": "Möchtest du die Waffe „{name}“ wirklich löschen?",
     "activeArmor": "Rüstung",
     "armorName": "Rüstungsname",
     "baseScore": "Grundwert",
@@ -255,7 +269,7 @@
     "damageResult": "{weapon} verursacht {result} Punkte {type} {critical}Schaden",
     "criticalDamage": "kritischen ",
     "magic": "magischen",
-    "physical": "physischen", 
+    "physical": "physischen",
     "feature": "Merkmal",
     "primaryName": "Name der Primärwaffe",
     "selectTraitForRoll": "Waffenattribut für den Wurf auswählen",
@@ -263,6 +277,8 @@
     "primaryTrait": "Attribut der Primärwaffe",
     "primaryRange": "Reichweite der Primärwaffe",
     "primaryDamage": "Schadenswürfel und Typ der Primärwaffe",
+    "primaryDamageDice": "Schadenswürfel der Primärwaffe",
+    "primaryDamageType": "Schadensart der Primärwaffe",
     "primaryFeature": "Merkmal der Primärwaffe",
     "secondaryName": "Name der Sekundärwaffe",
     "secondaryTrait": "Attribut der Sekundärwaffe",
@@ -286,16 +302,17 @@
     "language": "Sprache",
     "threshold": "Schadensschwellen",
     "hope": "Hoffnung",
-    "condition": "Charakterzustand",
     "experiences": "Erfahrungen",
     "dicePlus": "Dice+",
     "jsonImportExport": "JSON-Import / -Export",
     "settings": "Informationen",
     "documentation": "Dokumentation",
-    "debugTools": "Debug-Werkzeuge"
+    "debugTools": "Debug-Werkzeuge",
+    "statusIndicators": "Statusanzeigen"
   },
   "info": {
     "exportImport": "Exportiere gespeicherte Felder oder importiere eine zuvor exportierte JSON-Datei.",
+    "backupImageExcluded": "Charakterbilder sind nicht in Backups enthalten.",
     "legalNotices": "Daggerheart Dashboard ist eine unabhängige Community-Erweiterung für Owlbear Rodeo und wird weder von Owlbear Rodeo noch von Darrington Press oder Dice+ unterstützt oder autorisiert. Owlbear Rodeo, Daggerheart und Dice+ sind Eigentum ihrer jeweiligen Rechteinhaber. Charakterdaten und Einstellungen werden lokal gespeichert; Raum- und Spielerinformationen werden für die Dice+-Integration verwendet.",
     "legalLinksLabel": "Links:",
     "languagePreference": "Die Sprache richtet sich standardmäßig nach der Browsersprache. Hier kannst du sie manuell auswählen."
@@ -304,7 +321,7 @@
     "language": "Sprache",
     "minorThreshold": "Major-Schwelle",
     "majorThreshold": "Severe-Schwelle",
-    "hopeMaximum": "Hope-Maximum",
+    "hopeMaximum": "Maximale Hope-Slots",
     "armorMaximum": "Rüstungsmaximum",
     "hpMaximum": "TP-Maximum",
     "stressMaximum": "Stressmaximum",
@@ -346,12 +363,6 @@
     "experienceBonus": "+ {name} ({value})",
     "experienceList": "+ {items}"
   },
-  "experience": {
-    "active": "aktiv",
-    "passive": "passiv",
-    "activate": "{name} aktivieren",
-    "deactivate": "{name} deaktivieren"
-  },
   "confirm": {
     "clearExtensionStorage": "Den gesamten lokalen Speicher dieser Extension löschen? Diese Aktion kann nicht rückgängig gemacht werden."
   },
@@ -366,13 +377,31 @@
     "waitForCurrentRoll": "Warte, bis der aktuelle Dice+-Wurf abgeschlossen ist.",
     "invalidRollValues": "Trait- oder Experience-Wert ist keine gültige Zahl.",
     "resultReceived": "Ergebnis empfangen",
+    "resultValue": "Ergebnis: {value}",
+    "rollSummaryWithLabel": "{label}: {summary}",
+    "rollSummary": "{summary}",
+    "rollResult": "Wurfergebnis: {result}",
+    "rollDescriptionSummary": "{result}{outcome}",
+    "rollResultWithLabel": "{label}: {result}",
+    "dicePlusRollResult": "{label}: {result}",
+    "dicePlusRollComplete": "{label}: Wurf abgeschlossen.",
+    "rollComplete": "Wurf abgeschlossen.",
+    "dicePlusTestRollComplete": "Dice+ hat den Testwurf abgeschlossen.",
+    "rollFailedWithError": "Wurf fehlgeschlagen: {error}",
+    "damageRollFailed": "Schadenswurf fehlgeschlagen: {error}",
     "rollFailed": "Wurf fehlgeschlagen",
     "connectionFailed": "Dice+-Verbindung fehlgeschlagen: {error}",
-    "rollSendFailed": "Der Würfelwurf konnte nicht an Dice+ gesendet werden: {error}",
+    "rollSendFailed": "{label}: Der Wurf konnte nicht an Dice+ gesendet werden: {error}",
     "rollTimedOut": "{label}: Zeitüberschreitung beim Warten auf Dice+. Prüfe die Verbindung und versuche es erneut.",
+    "rollTimedOutFallback": "Zeitüberschreitung beim Warten auf Dice+. Prüfe die Verbindung und versuche es erneut.",
     "rollInProgress": "{label} wird über Dice+ gewürfelt …",
-    "rollFinished": "Wurf abgeschlossen.",
-    "rollWithoutResult": "Wurf empfangen, aber ohne Ergebniswert.",
+    "rollFinished": "Wurf empfangen.",
+    "rollWithoutResult": "Wurf ohne Ergebniswert empfangen.",
+    "dicePlusRoll": "Dice+-Wurf",
+    "dicePlusTestRollLabel": "1d12-Testwurf",
+    "dicePlusUnknownError": "Dice+ hat einen unbekannten Fehler gemeldet.",
+    "dicePlusRollFailedWithLabel": "{label}: Dice+ konnte den Wurf nicht ausführen.",
+    "dicePlusWaitingAttempt": "Warte auf Dice+ im Raum … ({attempt}/{attempts})",
     "dicePlusRollFailed": "Dice+ konnte den Wurf nicht ausführen.",
     "dicePlusTestRollFailed": "Dice+ konnte den Testwurf nicht ausführen.",
     "extensionStorageCleared": "Extension-Speicher wurde gelöscht.",
@@ -383,16 +412,40 @@
   },
   "errors": {
     "unsupportedJson": "Nicht unterstütztes JSON-Format.",
+    "importFileTooLarge": "Die ausgewählte Datei ist zu groß. Maximale Größe: {limit} MB.",
+    "importTooManyEntries": "Zu viele Einträge in {list}. Maximum: {limit}.",
+    "importTextTooLong": "Ein importiertes Textfeld ist zu lang. Maximum: {limit} Zeichen.",
+    "importTrackMarks": "Track-Markierungen",
+    "importLists": {
+      "domainCards": "Domänenkarten",
+      "characterFeatures": "Charaktermerkmale",
+      "classFeatures": "Klassenmerkmale",
+      "experienceRows": "Erfahrungen",
+      "customRollRows": "eigene Würfe",
+      "weaponSlots": "Waffenplätze",
+      "armorSlots": "Rüstungsplätze",
+      "tracks": "Leisten",
+      "traits": "Traits"
+    },
     "jsonImportSuccess": "JSON erfolgreich importiert.",
     "jsonExportSuccess": "JSON-Export heruntergeladen.",
-    "jsonImportFailed": "Import fehlgeschlagen: {error}"
+    "jsonImportFailed": "Import fehlgeschlagen: {error}",
+    "jsonExportFailed": "Export fehlgeschlagen: {error}",
+    "invalidJsonFile": "Die JSON-Datei ist ungültig oder konnte nicht gelesen werden.",
+    "invalidCharacterImage": "Die ausgewählte Datei konnte nicht als Bild gelesen werden. Bitte wähle eine Bilddatei aus.",
+    "characterImageTooLarge": "Das Bild ist zu groß. Die maximale Dateigröße beträgt {limit} MB.",
+    "characterImageSaveFailed": "Das Bild konnte nicht gespeichert werden. Der lokale Speicher ist möglicherweise voll. Bitte entferne gespeicherte Daten oder wähle ein kleineres Bild.",
+    "unsupportedSheetFormat": "Das Backup verwendet ein nicht unterstütztes Tabellenformat.",
+    "invalidCharacterSheet": "Der importierte Charakterbogen hat ein ungültiges Format.",
+    "invalidFormValues": "Gespeicherte Formularwerte sind ungültig.",
+    "dataSaveIncomplete": "Die Daten konnten nicht vollständig gespeichert werden.",
+    "importReadFailed": "Die Datei konnte nicht gelesen werden.",
+    "exportReadFailed": "Die Daten konnten nicht gelesen werden."
   },
   "roll": {
     "withHope": " mit HOFFNUNG",
     "withFear": " mit ANGST",
-    "criticalSuccess": " KRITISCHER ERFOLG",
-    "testLabel": "1d12-Testwurf",
-    "testDescription": "Testwurf"
+    "criticalSuccess": " KRITISCHER ERFOLG"
   },
   "tooltips": {
     "threshold": "Liegt der endgültige Schaden mindestens auf der Severe-Schwelle, markiert der Charakter 3 TP. Liegt er mindestens auf der Major-Schwelle, aber unter der Severe-Schwelle, markiert er 2 TP. Liegt er unter der Major-Schwelle, markiert er 1 TP. Wird eingehender Schaden auf 0 oder weniger reduziert, wird kein TP markiert.",
@@ -401,7 +454,6 @@
     "majorThreshold": "Severe beginnt ab diesem Schwellenwert.",
     "hope": "Gib 1 Hope aus, um eine Experience zu nutzen oder einem Verbündeten zu helfen. Gib 3 Hope aus, um ein Ziel in Close-Reichweite vorübergehend abzulenken; seine Schwierigkeit sinkt um 2.",
     "hopeLabel": "Hope-Regeln",
-    "condition": "Test",
     "agility": "Sprinten, springen, manövrieren, ausweichen, balancieren usw.",
     "strength": "Heben, zerschmettern, ringen, schieben, ziehen usw.",
     "finesse": "Kontrollieren, verstecken, basteln, Schlösser knacken, Fallen entschärfen, Fingerfertigkeit, operieren usw.",
@@ -409,10 +461,9 @@
     "presence": "Bezaubern, auftreten, täuschen, überzeugen, einschüchtern, inspirieren, verhandeln usw.",
     "knowledge": "Erinnern, analysieren, verstehen, identifizieren, Taktiken analysieren, entschlüsseln usw.",
     "evasion": "Der Schwellenwert, den ein Angriff erreichen muss, um dich zu treffen.",
-    "conditionLabel": "Hinweis zum Charakterzustand",
     "experiences": "Gib 1 Hope aus, um eine Experience zu nutzen.",
     "experiencesLabel": "Hinweis zu Experiences",
-    "hopePips": "Gib 1 Hope aus, um einem Verbündeten zu helfen, indem du einen 1d6-Vorteilswürfel wirfst, dessen Ergebnis zum Würfelergebnis des Verbündeten addiert wird.",
-    "characterCondition": "Test"
+    "statusIndicatorsLabel": "Hinweis zu Statusanzeigen",
+    "statusIndicators": "Du markierst immer den Zustand. Je weniger Markierungen du hast, desto besser. Ist der Zustand auf seinem Maximum, ist er erschöpft."
   }
 }

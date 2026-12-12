@@ -1,15 +1,36 @@
 import { initializeLocalization, t } from "./localization.js";
 import OBR from "@owlbear-rodeo/sdk";
 
-const roomId = await new Promise((resolve) => OBR.onReady(() => resolve(OBR.room.id)));
-const characterImageStorageKey = roomStorageKey("daggerheart-character-image-v1");
-const notesStorageKey = roomStorageKey("daggerheart-notes-v1");
-const extensionStoragePrefix = "daggerheart-";
+const isLocalTest = window.self === window.top;
+const roomId = isLocalTest
+  ? "local-test"
+  : await new Promise((resolve) => OBR.onReady(() => resolve(OBR.room.id)));
+const characterImageStorageKey = roomStorageKey("daggerheart-dashboard-character-image-v1");
+const notesStorageKey = roomStorageKey("daggerheart-dashboard-notes-v1");
+const extensionStoragePrefix = "daggerheart-dashboard";
 function roomStorageKey(key) {
   if (typeof roomId !== "string" || !roomId.trim()) {
     throw new Error("Owlbear room ID is unavailable; room-specific data was not saved.");
   }
   return `${key}:${encodeURIComponent(roomId.trim())}`;
+}
+
+function createLocalizedError(key, values = {}) {
+  const error = new Error(key);
+  error.localizationKey = key;
+  error.localizationValues = values;
+  return error;
+}
+
+function getLocalizedErrorMessage(error, fallbackKey) {
+  if (!error?.localizationKey) return error?.message || t(fallbackKey);
+  const values = { ...error.localizationValues };
+  Object.entries(values).forEach(([name, value]) => {
+    if (!name.endsWith("Key")) return;
+    values[name.slice(0, -3)] = t(value);
+    delete values[name];
+  });
+  return t(error.localizationKey, values);
 }
 
 // Tab-Navigation
@@ -67,7 +88,7 @@ function syncSidebarTraits() {
 
 const sidebarResources = [
   { key: "hope", label: "labels.hope", getTrack: () => document.querySelector('.hope-pips') },
-  { key: "hp", label: "labels.hp", getTrack: () => document.querySelector('.condition-section-track [data-track="hp"]') },
+  { key: "hp", label: "labels.hp", getTrack: () => document.querySelector('.status-indicators-track [data-track="hp"]') },
   { key: "armor", label: "labels.armor", getTrack: () => document.querySelector('.armor-pips') },
   { key: "stress", label: "labels.stress", getTrack: () => document.querySelector('[data-track="stress"]') },
 ];
@@ -77,16 +98,17 @@ function syncSidebarHope() {
   const resource = sidebarResources[sidebarResourceIndex];
   const track = resource.getTrack();
   const countInput = document.getElementById("sidebar-hope-count");
-  const heading = document.querySelector("#sidebar-resource-label span");
+  const heading = document.getElementById("sidebar-resource-label");
   const marked = track.querySelectorAll(".pip.on").length;
   const max = track.children.length;
-  const minimum = Number(track.closest(".track")?.querySelector(".track-size")?.min || 0);
-  countInput.min = String(minimum);
+  const isRemainingTrack = ["hp", "armor", "stress"].includes(resource.key);
+  const displayedCount = isRemainingTrack ? max - marked : marked;
+  countInput.min = "0";
   countInput.max = String(max);
   countInput.setAttribute("aria-label", t(`labels.${resource.key}`));
   heading.textContent = t(resource.label);
-  countInput.value = String(marked);
-  countInput.classList.toggle("is-zero", marked === 0);
+  countInput.value = String(displayedCount);
+  countInput.classList.toggle("is-zero", displayedCount === 0);
 }
 
 function selectSidebarResource(index) {
@@ -94,17 +116,20 @@ function selectSidebarResource(index) {
   syncSidebarHope();
 }
 
-document.getElementById("sidebar-resource-label").addEventListener("click", () => selectSidebarResource(sidebarResourceIndex + 1));
+document.getElementById("sidebar-resource-next").addEventListener("click", () => selectSidebarResource(sidebarResourceIndex + 1));
 document.getElementById("sidebar-hope-count").addEventListener("change", (event) => {
   const resource = sidebarResources[sidebarResourceIndex];
   const track = resource.getTrack();
   const max = track.children.length;
-  const minimum = Number(track.closest(".track")?.querySelector(".track-size")?.min || 0);
+  const minimum = 0;
   const requested = Number(event.target.value);
-  const count = Math.max(minimum, Math.min(max, Math.floor(Number.isFinite(requested) ? requested : minimum)));
+  const displayedCount = Math.max(minimum, Math.min(max, Math.floor(Number.isFinite(requested) ? requested : minimum)));
+  const isRemainingTrack = ["hp", "armor", "stress"].includes(resource.key);
+  const markedCount = isRemainingTrack ? max - displayedCount : displayedCount;
   Array.from(track.children).forEach((pip, index) => {
-    pip.classList.toggle("on", index < count);
-    pip.setAttribute("aria-pressed", String(index < count));
+    const marked = index < markedCount;
+    pip.classList.toggle("on", marked);
+    pip.setAttribute("aria-pressed", String(marked));
   });
   syncSidebarHope();
   saveSheet();
@@ -133,30 +158,46 @@ sidebarRollButton.addEventListener("click", () => {
 
 tabs.forEach((tab) => {
   tab.addEventListener("click", () => {
-    tabs.forEach((t) => t.classList.toggle("active", t === tab));
-    pages.forEach((p) => p.classList.toggle("active", p.id === tab.dataset.tab));
+    tabs.forEach((t) => {
+      const active = t === tab;
+      t.classList.toggle("active", active);
+      t.setAttribute("aria-selected", String(active));
+    });
+    pages.forEach((page) => page.classList.toggle("active", page.id === tab.dataset.tab));
     if (!lastRollSummary) updateRollDescription();
     window.scrollTo(0, 0);
   });
 });
 
-await initializeLocalization();
+try {
+  await initializeLocalization();
+} catch (error) {
+  console.error("Could not load translations; continuing with default labels.", error);
+  const status = document.getElementById("settings-status");
+  if (status) status.textContent = "Translations could not be loaded. The app will continue with default labels.";
+}
 document.getElementById("clear-extension-storage").addEventListener("click", () => {
   if (!confirm(t("confirm.clearExtensionStorage"))) return;
   const extensionKeys = Object.keys(localStorage).filter((key) => key.startsWith(extensionStoragePrefix));
   for (const key of extensionKeys) localStorage.removeItem(key);
   document.getElementById("storage-clear-status").textContent = t("status.extensionStorageCleared");
 });
-OBR.onReady(() => {
+if (isLocalTest) {
   isObrReady = true;
   sidebarDualityToggle.checked = dualityToggle.checked;
-  OBR.action.setWidth(84).catch(() => {});
-  OBR.action.setHeight(600).catch(() => {});
   syncSidebarTraits();
-});
+} else {
+  OBR.onReady(() => {
+    isObrReady = true;
+    sidebarDualityToggle.checked = dualityToggle.checked;
+    OBR.action.setWidth(84).catch(() => {});
+    OBR.action.setHeight(600).catch(() => {});
+    syncSidebarTraits();
+  });
+}
 window.addEventListener("locale-changed", () => {
   syncSidebarTraits();
-  updateInventoryMode();
+  updateModeToggle();
   if (typeof renderDomainCards === "function") renderDomainCards();
   const selectedSubClass = subClassSelect.value;
   updateSubClassOptions(selectedSubClass);
@@ -180,13 +221,16 @@ document.querySelectorAll("[data-equipment-tab]").forEach((tab) => {
 });
 
 document.getElementById("settings-tab").addEventListener("click", () => {
-  tabs.forEach((tab) => tab.classList.remove("active"));
+  tabs.forEach((tab) => {
+    tab.classList.remove("active");
+    tab.setAttribute("aria-selected", "false");
+  });
   pages.forEach((page) => page.classList.toggle("active", page.id === "settings"));
   if (!lastRollSummary) updateRollDescription();
   window.scrollTo(0, 0);
 });
 
-const inventoryModeButton = document.getElementById("inventory-mode");
+const modeToggleButton = document.getElementById("mode-toggle");
 const traitRollButton = document.getElementById("trait-roll");
 const extraDiceNotationInput = document.getElementById("extra-dice-notation");
 const extraDiceNotationToggle = document.getElementById("extra-dice-notation-toggle");
@@ -253,7 +297,7 @@ function getSelectedTrait() {
 const customRolls = document.getElementById("custom-rolls");
 const addCustomRollButton = document.getElementById("add-custom-roll");
 function updateCustomRollMode() {
-  const isActive = inventoryModeButton.dataset.mode === "active";
+  const isActive = modeToggleButton.dataset.mode === "active";
   customRolls.querySelectorAll(".custom-roll-row").forEach((row) => {
     row.classList.toggle("dicemode", isActive);
     row.querySelectorAll("input:not([type=radio]), textarea, .custom-roll-controls button").forEach((control) => { control.disabled = isActive; });
@@ -340,13 +384,13 @@ function updateTraitRollButton() {
   const hasDamageSelection = Boolean(document.querySelector('.weapon-dice .weapon-roll-toggle[aria-pressed="true"]'));
   const hasExtraNotation = Boolean(extraDiceNotationInput?.value.trim());
   const hasCustomRoll = Boolean(customRolls?.querySelector('.custom-roll-select[aria-pressed="true"]'));
-  traitRollButton.disabled = inventoryModeButton.dataset.mode !== "active" || (!getSelectedTrait() && !hasDamageSelection && !hasExtraNotation && !hasCustomRoll);
+  traitRollButton.disabled = modeToggleButton.dataset.mode !== "active" || (!getSelectedTrait() && !hasDamageSelection && !hasExtraNotation && !hasCustomRoll);
   if (typeof syncSidebarTraits === "function") syncSidebarTraits();
 }
 
 function updateRollDescription() {
   const customSelection = customRolls?.querySelector('.custom-roll-select[aria-pressed="true"]')?.closest(".custom-roll-row");
-  if (customSelection && inventoryModeButton.dataset.mode === "active") {
+  if (customSelection && modeToggleButton.dataset.mode === "active") {
     sheetRollDescription.textContent = customSelection.querySelector('[data-field="title"]').value.trim() || customSelection.querySelector('[data-field="notation"]').value.trim();
     return;
   }
@@ -354,7 +398,7 @@ function updateRollDescription() {
     sheetRollDescription.textContent = lastRollSummary;
     return;
   }
-  if (inventoryModeButton.dataset.mode !== "active") {
+  if (modeToggleButton.dataset.mode !== "active") {
     sheetRollDescription.textContent = "";
     return;
   }
@@ -380,7 +424,7 @@ function updateRollDescription() {
   }
 
   const traitKey = trait.querySelector("h3").dataset.i18n?.replace("trait.", "") || "evasion";
-  const traitName = t(`traits.${traitKey}`);
+  const traitName = t(`trait.${traitKey}`);
   const traitValue = trait.querySelector('.trait-value input[type="number"]').value;
   const adjustment = trait.querySelector(".trait-toggle").getAttribute("data-roll-adjustment") || "none";
   const activeExperiences = Array.from(document.querySelectorAll('.experience-toggle[aria-pressed="true"]'))
@@ -399,7 +443,7 @@ function updateRollDescription() {
   });
 }
 
-function updateExperienceToggles(isDiceMode = inventoryModeButton.dataset.mode === "active") {
+function updateExperienceToggles(isDiceMode = modeToggleButton.dataset.mode === "active") {
   document.querySelectorAll(".experience-toggle").forEach((toggle) => {
     const row = toggle.closest(".experience");
     const selected = toggle.getAttribute("aria-pressed") === "true";
@@ -411,12 +455,13 @@ function updateExperienceToggles(isDiceMode = inventoryModeButton.dataset.mode =
   });
 }
 
-function updateInventoryMode() {
-  const isActive = inventoryModeButton.dataset.mode === "active";
+function updateModeToggle() {
+  const isActive = modeToggleButton.dataset.mode === "active";
   const modeKey = isActive ? "active" : "passive";
-  inventoryModeButton.setAttribute("aria-pressed", String(isActive));
-  inventoryModeButton.setAttribute("aria-label", t("mode.ariaLabel", { mode: t(`mode.${modeKey}`) }));
-  inventoryModeButton.title = t("mode.title", { mode: t(`mode.${modeKey}`) });
+  modeToggleButton.setAttribute("aria-pressed", String(isActive));
+  const mode = t(`mode.${modeKey}`);
+  modeToggleButton.setAttribute("aria-label", t("mode.ariaLabel", { mode }));
+  modeToggleButton.title = t("mode.activeTitle", { mode });
   if (traitRollButton) traitRollButton.hidden = !isActive;
   document.getElementById("add-experience").hidden = isActive;
   const addWeaponButton = document.getElementById("add-weapon");
@@ -444,10 +489,11 @@ function updateInventoryMode() {
       || (Boolean(selectedWeaponTrait) && !button.matches('[aria-pressed="true"]'));
   });
   document.querySelectorAll('input[type="number"]').forEach((input) => {
-    if (input.id !== "sidebar-hope-count") input.readOnly = isActive;
+    if (input.id !== "sidebar-hope-count") {
+      input.readOnly = isActive;
+      input.classList.toggle("dicemode", isActive);
+    }
     input.disabled = false;
-    input.classList.toggle("dicemode", isActive);
-    input.dataset.tooltip ||= "Test";
     input.removeAttribute("title");
     if (input.matches('[data-track-size="armor"], [data-track-size="hp"], [data-track-size="stress"]')) {
       input.min = input.dataset.trackSize === "armor" ? "0" : "1";
@@ -480,7 +526,7 @@ function updateInventoryMode() {
     track.classList.toggle("dicemode", isActive);
     const label = track.querySelector(":scope > span");
     if (!label) return;
-    if (track.classList.contains("condition-section-track")) {
+    if (track.classList.contains("status-indicators-track")) {
       label.textContent = t("labels.hp");
     } else {
       const trackName = track.querySelector(".track-size")?.dataset.trackSize;
@@ -507,8 +553,7 @@ function updateInventoryMode() {
     const input = trait.querySelector(".trait-value input[type=\"number\"]") || trait.querySelector(':scope > input[type="number"]');
     if (input) {
       input.setAttribute("aria-label", t(isActive ? "traits.roll" : "traits.value", { name: traitName }));
-      input.dataset.tooltip ||= "Test";
-      input.title = input.dataset.tooltip;
+      input.removeAttribute("title");
     }
 
     const toggle = trait.querySelector(".trait-toggle");
@@ -532,29 +577,29 @@ function updateInventoryMode() {
   syncSidebarTraits();
 }
 
-inventoryModeButton.addEventListener("click", () => {
-  inventoryModeButton.dataset.mode = inventoryModeButton.dataset.mode === "active" ? "passive" : "active";
-  document.body.classList.toggle("edit-mode", inventoryModeButton.dataset.mode === "passive");
-  addDomainCardCard.hidden = inventoryModeButton.dataset.mode !== "passive";
+modeToggleButton.addEventListener("click", () => {
+  modeToggleButton.dataset.mode = modeToggleButton.dataset.mode === "active" ? "passive" : "active";
+  document.body.classList.toggle("edit-mode", modeToggleButton.dataset.mode === "passive");
+  addDomainCardCard.hidden = modeToggleButton.dataset.mode !== "passive";
   syncCharacterIdentity();
-  updateInventoryMode();
+  updateModeToggle();
   updateCustomRollMode();
   saveSheet();
 });
 
-updateInventoryMode();
+updateModeToggle();
 updateCustomRollMode();
-document.body.classList.toggle("edit-mode", inventoryModeButton.dataset.mode === "passive");
+document.body.classList.toggle("edit-mode", modeToggleButton.dataset.mode === "passive");
 
 const domainCardList = document.querySelector(".domain-card-list");
-const domainCardsStorageKey = roomStorageKey("daggerheart-domain-cards-v1");
+const domainCardsStorageKey = roomStorageKey("daggerheart-dashboard-domain-cards-v1");
 const addDomainCardCard = document.createElement("button");
 addDomainCardCard.type = "button";
 addDomainCardCard.id = "add-domain-card";
 addDomainCardCard.className = "domain-card domain-card-add";
 addDomainCardCard.dataset.i18n = "domainCards.add";
 addDomainCardCard.textContent = t("domainCards.add");
-addDomainCardCard.hidden = inventoryModeButton.dataset.mode !== "passive";
+addDomainCardCard.hidden = modeToggleButton.dataset.mode !== "passive";
 domainCardList.after(addDomainCardCard);
 const escapeHtml = (value) => String(value).replace(/[&<>\"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[character]);
 const domainKeys = ["arcana", "blade", "bone", "codex", "dread", "grace", "midnight", "sage", "splendor", "valor"];
@@ -594,7 +639,7 @@ function renderActionInline(container, text) {
       trait = actionTraitKeys.find((key) => key === traitText || t(`trait.${key}`).toLowerCase() === traitText);
       notation = separator < 0 ? "" : rawValue.slice(separator + 1).trim();
     }
-    const actionLabel = rawLabel?.trim() || `${trait ? t(`trait.${trait}`) : kind}: ${notation || "Wurf"}`;
+    const actionLabel = rawLabel?.trim() || `${trait ? t(`trait.${trait}`) : kind}: ${notation || "Roll"}`;
     const valid = kind === "damage" ? Boolean(notation) : Boolean(trait);
     if (!valid) {
       container.append(document.createTextNode(rawTag));
@@ -661,7 +706,14 @@ document.addEventListener("click", (event) => {
   if (!button) return;
   const kind = button.dataset.actionRollKind;
   const trait = button.dataset.actionRollTrait;
-  const notation = button.dataset.actionRollNotation;
+  let notation = button.dataset.actionRollNotation;
+  if (kind === "damage") {
+    const match = notation.match(/^([0-9]*)d([0-9]+)(.*)$/i);
+    if (match && !match[1]) {
+      const proficiency = document.querySelectorAll(".proficiency-pips .pip.on").length;
+      notation = `${proficiency}d${match[2]}${match[3]}`;
+    }
+  }
   document.dispatchEvent(new CustomEvent("daggerheart:action-roll", {
     detail: { kind, trait, notation, label: button.textContent, duality: dualityToggle.checked },
   }));
@@ -730,9 +782,12 @@ function sanitizeNotes(html) {
   cleanNode(documentFragment.body);
   return documentFragment.body.innerHTML;
 }
+function loadNotes(html) {
+  notesEditor.innerHTML = sanitizeNotes(html);
+}
 try {
   const savedNotes = localStorage.getItem(notesStorageKey);
-  if (savedNotes) notesEditor.innerHTML = sanitizeNotes(savedNotes);
+  if (savedNotes) loadNotes(savedNotes);
 } catch (error) {
   console.warn("Could not read room-specific notes.", error);
 }
@@ -766,20 +821,6 @@ notesHeadingFormat.addEventListener("change", () => {
   notesEditor.dispatchEvent(new Event("input", { bubbles: true }));
 });
 
- document.querySelectorAll(".character-feature-block .character-card-header").forEach((header) => {
-  const feature = header.closest(".character-card");
-  const toggleDescription = () => {
-    const collapsed = feature.classList.toggle("collapsed");
-    header.setAttribute("aria-expanded", String(!collapsed));
-  };
-  header.addEventListener("click", toggleDescription);
-  header.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter" && event.key !== " ") return;
-    event.preventDefault();
-    toggleDescription();
-  });
-});
-
 function readDomainCards() {
   let stored;
   try {
@@ -798,6 +839,7 @@ function readDomainCards() {
     return [];
   }
   return Array.from(domainCardList.querySelectorAll(".domain-card")).map((card) => ({
+    collapsed: card.classList.contains("collapsed"),
     name: card.querySelector(".domain-card-title").textContent,
     level: card.querySelector(".domain-card-level").textContent.match(/\d+/)?.[0] || "1",
     domain: domainKey(card.querySelector(".domain-card-meta-left").textContent),
@@ -820,7 +862,7 @@ function renderDomainCards() {
     const article = document.createElement("article");
     const cardDomainKey = domainKey(card.domain);
     article.className = `domain-card${cardDomainKey ? ` domain-${cardDomainKey}` : ""}`;
-    article.classList.add("collapsed");
+    article.classList.toggle("collapsed", card.collapsed !== false);
     article.innerHTML = `
       <header class="domain-card-header" role="button" tabindex="0" aria-expanded="false">
         <div class="domain-card-title-row"><h3 class="domain-card-title">${escapeHtml(card.name)}</h3><span class="domain-card-level">${t("domainCards.levelLabel", { level: escapeHtml(card.level) })}</span></div>
@@ -833,7 +875,7 @@ function renderDomainCards() {
           <label>${t("domainCards.level")}<input type="number" data-field="level" aria-label="${t("domainCards.level")}" value="${escapeHtml(card.level)}"></label>
         </div>
         <div class="domain-card-edit-row">
-          <label>${t("domainCards.domain")}<select data-field="domain" aria-label="${t("domainCards.domain")}">${domainKeys.map((key) => `<option value="${key}"${domainKey(card.domain) === key ? " selected" : ""}>${escapeHtml(t(`domainCards.domains.${key}`))}</option>`).join("")}</select></label>
+          <label>${t("domainCards.domain")}<select data-field="domain" aria-label="${t("domainCards.domain")}"><option value="">—</option>${domainKeys.map((key) => `<option value="${key}"${domainKey(card.domain) === key ? " selected" : ""}>${escapeHtml(t(`domainCards.domains.${key}`))}</option>`).join("")}</select></label>
           <label>${t("domainCards.type")}<select data-field="property" aria-label="${t("domainCards.type")}">${domainTypeKeys.map((key) => `<option value="${key}"${domainTypeKey(card.property) === key ? " selected" : ""}>${escapeHtml(t(`domainCards.types.${key}`))}</option>`).join("")}</select></label>
           <label class="domain-card-cost-label"><span><span class="domain-card-lightning" aria-hidden="true">ϟ</span> ${t("domainCards.cost")}</span><input type="number" data-field="cost" aria-label="${t("domainCards.cost")}" value="${escapeHtml(card.cost)}"></label>
         </div>
@@ -844,11 +886,14 @@ function renderDomainCards() {
       </div>`;
     renderActionDescription(article.querySelector(".domain-card-content"), card.description);
     const cardHeader = article.querySelector(".domain-card-header");
+    cardHeader.setAttribute("aria-expanded", String(!article.classList.contains("collapsed")));
     const toggleDescription = () => {
       if (document.body.classList.contains("edit-mode")) return;
-      const expanded = article.classList.toggle("collapsed");
-      cardHeader.setAttribute("aria-expanded", String(!expanded));
-    };
+      const collapsed = article.classList.toggle("collapsed");
+      domainCards[index].collapsed = collapsed;
+      cardHeader.setAttribute("aria-expanded", String(!collapsed));
+      saveDomainCards();
+    }; 
     cardHeader.addEventListener("click", toggleDescription);
     cardHeader.addEventListener("keydown", (event) => {
       if (event.key !== "Enter" && event.key !== " ") return;
@@ -876,7 +921,7 @@ function renderDomainCards() {
     }));
     domainCardList.append(article);
   });
-  addDomainCardCard.hidden = inventoryModeButton.dataset.mode !== "passive";
+  addDomainCardCard.hidden = modeToggleButton.dataset.mode !== "passive";
   addDomainCardCard.textContent = `+ ${t("domainCards.add")}`;
   domainCardList.append(addDomainCardCard);
 }
@@ -885,6 +930,8 @@ function renderDomainCardView(article, card) {
   article.querySelector(".domain-card-level").textContent = t("domainCards.levelLabel", { level: card.level });
   const cardDomainKey = domainKey(card.domain);
   article.className = `domain-card${cardDomainKey ? ` domain-${cardDomainKey}` : ""}`;
+  article.classList.toggle("collapsed", card.collapsed !== false);
+  article.querySelector(".domain-card-header").setAttribute("aria-expanded", String(card.collapsed === false));
   article.querySelector(".domain-card-meta-left").textContent = domainLabel(card.domain);
   article.querySelector(".domain-card-meta-center").textContent = domainTypeLabel(card.property);
   article.querySelector(".domain-card-cost").firstChild.textContent = `${card.cost} `;
@@ -928,10 +975,41 @@ window.addEventListener("scroll", () => {
   hideFieldTooltip();
 }, true);
 
-const storageKey = roomStorageKey("daggerheart-sheet-v1");
+const storageKey = roomStorageKey("daggerheart-dashboard-sheet-v1");
 let restoringSheet = false;
 const experiences = document.getElementById("experiences");
-const featureStorageKey = roomStorageKey("daggerheart-character-features-v1");
+const featureStorageKey = roomStorageKey("daggerheart-dashboard-character-features-v1");
+const characterFeatureStatesKey = `${featureStorageKey}-accordion-states`;
+let characterFeatureStates = {};
+try {
+  characterFeatureStates = JSON.parse(localStorage.getItem(characterFeatureStatesKey) || "{}") || {};
+} catch (error) {
+  console.warn("Could not restore character feature accordion states.", error);
+}
+document.querySelectorAll(".character-feature-block").forEach((feature, index) => {
+  const header = feature.querySelector(".character-card-header");
+  const stateKey = feature.dataset.characterFeatureAccordion || `section-${index}`;
+  const isExpanded = characterFeatureStates[stateKey] === true;
+  feature.classList.toggle("collapsed", !isExpanded);
+  header.setAttribute("aria-expanded", String(isExpanded));
+  const toggleDescription = () => {
+    const collapsed = feature.classList.toggle("collapsed");
+    const expanded = !collapsed;
+    header.setAttribute("aria-expanded", String(expanded));
+    characterFeatureStates[stateKey] = expanded;
+    try {
+      localStorage.setItem(characterFeatureStatesKey, JSON.stringify(characterFeatureStates));
+    } catch (error) {
+      console.warn("Could not save character feature accordion states.", error);
+    }
+  };
+  header.addEventListener("click", toggleDescription);
+  header.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    toggleDescription();
+  });
+});
 const featureFieldNames = ["ancestry-title-1", "ancestry-description-1", "ancestry-title-2", "ancestry-description-2", "community-title", "community-description", "hope-title", "hope-description", "transformation-title-1", "transformation-description-1", "transformation-title-2", "transformation-description-2", "sub-class-foundation-title", "sub-class-foundation-description", "sub-class-specialization-title", "sub-class-specialization-description", "sub-class-mastery-title", "sub-class-mastery-description"];
 const subClassFeatureTiers = ["foundation", "specialization", "mastery"];
 function syncSubClassFeatures(values) {
@@ -979,7 +1057,7 @@ function renderClassFeatures() {
 }
 function syncCharacterFeatures(persist = true) {
   const values = Object.fromEntries(featureFieldNames.map((field) => [field, document.querySelector(`[data-character-feature-field="${field}"]`).value]));
-  document.querySelector('[data-character-feature-heading="community"]').textContent = t("character.communityFeatures");
+  document.querySelector('[data-character-feature-heading="community"]').textContent = t("character.communityFeaturesPlural");
   document.querySelector('[data-i18n="character.communityFeatureTitle"]').textContent = t("character.communityFeatureTitle");
   document.querySelector('[data-i18n="character.communityFeatureDescription"]').textContent = t("character.communityFeatureDescription");
   [1, 2].forEach((index) => {
@@ -1082,6 +1160,7 @@ document.getElementById("character-class-input").addEventListener("change", () =
 });
 updateClassDomains();
 
+const MAX_CHARACTER_IMAGE_SIZE = 2 * 1024 * 1024;
 const characterImageInput = document.getElementById("character-image-input");
 const characterImageButton = document.getElementById("character-image-button");
 const characterImagePreview = document.getElementById("character-image-preview");
@@ -1122,7 +1201,12 @@ characterImageInput.addEventListener("change", () => {
   const [file] = characterImageInput.files;
   if (!file) return;
   if (!file.type.startsWith("image/")) {
-    window.alert("Please select an image file.");
+    window.alert(t("errors.invalidCharacterImage"));
+    characterImageInput.value = "";
+    return;
+  }
+  if (file.size > MAX_CHARACTER_IMAGE_SIZE) {
+    window.alert(t("errors.characterImageTooLarge", { limit: MAX_CHARACTER_IMAGE_SIZE / (1024 * 1024) }));
     characterImageInput.value = "";
     return;
   }
@@ -1131,7 +1215,7 @@ characterImageInput.addEventListener("change", () => {
     try {
       const dataUrl = reader.result;
       if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/")) {
-        throw new Error("The selected image could not be read.");
+        throw createLocalizedError("errors.invalidCharacterImage");
       }
       localStorage.setItem(characterImageStorageKey, JSON.stringify({ name: file.name, dataUrl }));
       characterImageButton.textContent = file.name;
@@ -1139,10 +1223,10 @@ characterImageInput.addEventListener("change", () => {
       characterImagePreview.hidden = false;
     } catch (error) {
       console.warn("Could not save the room-specific character image.", error);
-      window.alert(error.message || "The image could not be saved for this Owlbear room.");
+      window.alert(getLocalizedErrorMessage(error, "errors.characterImageSaveFailed"));
     }
   });
-  reader.addEventListener("error", () => window.alert("The selected image could not be read."));
+  reader.addEventListener("error", () => window.alert(t("errors.invalidCharacterImage")));
   reader.readAsDataURL(file);
 });
 
@@ -1199,11 +1283,35 @@ function getStableFormControls() {
   return entries;
 }
 
+const HOPE_MAX = Number(document.querySelector('[data-track-size="hope"]').max);
+function clampHopeValue(value) {
+  const requested = Number(value);
+  return String(Math.max(0, Math.min(HOPE_MAX, Math.floor(Number.isFinite(requested) ? requested : 0))));
+}
+
+function clampHopeBackup(sheet) {
+  if (!sheet || typeof sheet !== "object" || Array.isArray(sheet)) return;
+  const fields = sheet.fields;
+  if (!fields || typeof fields !== "object" || Array.isArray(fields)) return;
+  const hopeField = fields["track-hope-size"];
+  if (!hopeField || typeof hopeField !== "object" || Array.isArray(hopeField)) return;
+  if (typeof hopeField.value === "string" || typeof hopeField.value === "number") {
+    hopeField.value = clampHopeValue(hopeField.value);
+  }
+}
+
 function getStableFormFieldEntries() {
-  return Object.fromEntries(getStableFormControls().map(([key, field]) => [
-    key,
-    field.type === "checkbox" ? { checked: field.checked } : { value: field.value },
-  ]));
+  return Object.fromEntries(getStableFormControls().map(([key, field]) => {
+    if (key === "track-hope-size") {
+      const clampedValue = clampHopeValue(field.value);
+      if (field.value !== clampedValue) {
+        field.value = clampedValue;
+        renderTrack(document.querySelector(".hope-pips"), clampedValue);
+        syncSidebarHope();
+      }
+    }
+    return [key, field.type === "checkbox" ? { checked: field.checked } : { value: field.value }];
+  }));
 }
 
 function validateStableFormValues(values) {
@@ -1266,7 +1374,8 @@ function getSheetData() {
       selected: row.querySelector(".custom-roll-select").getAttribute("aria-pressed") === "true",
       adjustment: row.querySelector(".custom-roll-select").dataset.adjustment || "none",
     })),
-    mode: "active",
+    mode: modeToggleButton.dataset.mode,
+    notes: sanitizeNotes(notesEditor.innerHTML),
   };
 }
 
@@ -1298,13 +1407,14 @@ function restoreSheet(data = null) {
       return;
     }
   }
+  clampHopeBackup(saved);
   if (!saved || typeof saved !== "object" || Array.isArray(saved) || !validateSheetBackup(saved)) {
     if (data === null) {
       console.warn("The locally saved character sheet has an invalid format; starting with default values.");
       discardSavedSheet();
       return;
     }
-    throw new Error("The imported character sheet has an invalid format.");
+    throw createLocalizedError("errors.invalidCharacterSheet");
   }
 
   restoringSheet = true;
@@ -1317,11 +1427,11 @@ function restoreSheet(data = null) {
       updateSubClassOptions(saved.character["sub-class"] || "");
       syncCharacterIdentity();
     }
-    if (!validateStableFormValues(saved.fields)) throw new Error("Gespeicherte Formularwerte sind ungültig.");
+    if (!validateStableFormValues(saved.fields)) throw createLocalizedError("errors.invalidFormValues");
     getStableFormControls().forEach(([key, field]) => {
       const stored = saved.fields[key];
       if (field.type === "checkbox") field.checked = stored.checked;
-      else field.value = stored.value;
+      else field.value = key === "track-hope-size" ? clampHopeValue(stored.value) : stored.value;
     });
 
     if (Array.isArray(saved.weaponSlots) && saved.weaponSlots.length) {
@@ -1393,11 +1503,11 @@ function restoreSheet(data = null) {
       toggle.setAttribute("aria-pressed", "false");
       toggle.setAttribute("data-roll-adjustment", "none");
     });
-    inventoryModeButton.dataset.mode = "active";
-    updateInventoryMode();
+    modeToggleButton.dataset.mode = saved.mode === "passive" ? "passive" : "active";
+    updateModeToggle();
     updateCustomRollMode();
-    document.body.classList.toggle("edit-mode", inventoryModeButton.dataset.mode === "passive");
-    addDomainCardCard.hidden = inventoryModeButton.dataset.mode !== "passive";
+    document.body.classList.toggle("edit-mode", modeToggleButton.dataset.mode === "passive");
+    addDomainCardCard.hidden = modeToggleButton.dataset.mode !== "passive";
 
     if (Array.isArray(saved.tracks)) {
       const legacyTracks = saved.tracks.every((entry) => Array.isArray(entry));
@@ -1417,6 +1527,7 @@ function restoreSheet(data = null) {
       });
     }
     refreshTrackSizes();
+    if (typeof saved.notes === "string") loadNotes(saved.notes);
   } catch (error) {
     if (data !== null) throw error;
     console.warn("Could not restore the locally saved character sheet.", error);
@@ -1507,7 +1618,7 @@ traitRollButton?.addEventListener("click", () => {
     return;
   }
   const traitKey = trait.querySelector("h3").dataset.i18n?.replace("trait.", "") || "evasion";
-  const traitName = t(`traits.${traitKey}`);
+  const traitName = t(`trait.${traitKey}`);
   const adjustment = trait.querySelector(".trait-toggle").getAttribute("data-roll-adjustment") || "none";
   const activeExperiences = Array.from(document.querySelectorAll('.experience-toggle[aria-pressed="true"]'))
     .map((toggle) => toggle.closest(".experience"));
@@ -1650,8 +1761,13 @@ function clearAllRollSelections() {
     toggle.setAttribute("aria-pressed", "false");
     toggle.setAttribute("data-roll-adjustment", "none");
   });
+  document.querySelectorAll('.custom-roll-select[aria-pressed="true"]').forEach((selector) => {
+    selector.setAttribute("aria-pressed", "false");
+    selector.checked = false;
+    selector.dataset.adjustment = "none";
+  });
   clearSelectedExperience();
-  updateInventoryMode();
+  updateModeToggle();
   saveSheet();
 }
 
@@ -1720,10 +1836,10 @@ document.addEventListener("click", (event) => {
       weaponDamageToggle.setAttribute("aria-pressed", "false");
       weaponDamageToggle.classList.remove("roll-critical");
     }
-    updateInventoryMode();
+    updateModeToggle();
     updateRollDescription();
     saveSheet();
-    if (!selected && input) input.focus();
+    if (nextStage === "none" && input) input.focus();
     return;
   }
 
@@ -1746,7 +1862,7 @@ document.addEventListener("click", (event) => {
     } else {
       matchingTrait.click();
     }
-    updateInventoryMode();
+    updateModeToggle();
     updateRollDescription();
     saveSheet();
     return;
@@ -1762,7 +1878,7 @@ document.addEventListener("click", (event) => {
     if (!traitToggle.classList.contains("dicemode")) {
       traitToggle.setAttribute("aria-pressed", String(!isSelected));
       traitToggle.setAttribute("data-roll-adjustment", "none");
-      updateInventoryMode();
+      updateModeToggle();
       updateRollDescription();
       saveSheet();
       return;
@@ -1790,21 +1906,21 @@ document.addEventListener("click", (event) => {
     }
 
     traitToggle.setAttribute("data-roll-adjustment", adjustment);
-    updateInventoryMode();
+    updateModeToggle();
     updateRollDescription();
     saveSheet();
   }
 });
 
-// Experiences: hinzufügen und löschen (mit Bestätigung)
+// Experiences: add and delete with confirmation
 function createExperienceRow() {
   const row = document.createElement("div");
   row.className = "experience";
   row.innerHTML = `
     <input type="text" placeholder="Experience" />
     <div class="experience-value">
-      <input type="number" value="0" data-tooltip="Test" title="Test" />
-      <button type="button" class="experience-toggle" aria-label="Experience passiv" aria-pressed="false" title="Experience aktivieren"></button>
+      <input type="number" value="0" />
+      <button type="button" class="experience-toggle" aria-label="Experience inactive" aria-pressed="false" title="Activate experience"></button>
     </div>
     <button type="button" class="delete-experience" title="Delete experience" aria-label="Delete experience">✕</button>
   `;
@@ -1812,7 +1928,7 @@ function createExperienceRow() {
   return row;
 }
 
-function setExperienceRowMode(row, isActive = inventoryModeButton.dataset.mode === "active") {
+function setExperienceRowMode(row, isActive = modeToggleButton.dataset.mode === "active") {
   row.querySelector(".delete-experience").hidden = isActive;
   row.querySelectorAll('input[type="text"], input[type="number"], .delete-experience').forEach((control) => {
     control.classList.toggle("dicemode", isActive);
@@ -1835,7 +1951,7 @@ function bindExperienceRow(row) {
 }
 
 document.getElementById("add-experience").addEventListener("click", () => {
-  if (inventoryModeButton.dataset.mode === "active") return;
+  if (modeToggleButton.dataset.mode === "active") return;
   const row = createExperienceRow();
   experiences.appendChild(row);
   bindExperienceRow(row);
@@ -1851,7 +1967,8 @@ updateExperienceToggles();
 // Leisten: Kreisanzahl folgt dem eingetragenen Maximum; Kreise lassen sich abtragen.
 function renderTrack(container, count) {
   const previousMarks = Array.from(container.children).map((pip) => pip.classList.contains("on"));
-  const safeCount = Math.max(0, Math.min(100, Math.floor(Number(count) || 0)));
+  const max = container.dataset.track === "hope" ? HOPE_MAX : 100;
+  const safeCount = Math.max(0, Math.min(max, Math.floor(Number(count) || 0)));
   container.replaceChildren();
   for (let i = 0; i < safeCount; i++) {
     const pip = document.createElement("button");
@@ -1903,7 +2020,7 @@ document.addEventListener("input", (event) => {
 });
 document.addEventListener("change", (event) => {
   if (event.target.matches("[data-character-field]")) return;
-  if (event.target.matches(".weapon-trait select")) updateInventoryMode();
+  if (event.target.matches(".weapon-trait select")) updateModeToggle();
   saveSheet();
 });
 document.addEventListener("click", (event) => {
@@ -1912,9 +2029,18 @@ document.addEventListener("click", (event) => {
 window.addEventListener("beforeunload", saveSheet);
 
 function validateSheetBackup(sheet) {
+  const hopeValue = sheet?.fields?.["track-hope-size"]?.value;
+  const validHopeValue = hopeValue === undefined || (
+    (typeof hopeValue === "string" || typeof hopeValue === "number")
+    && Number.isFinite(Number(hopeValue))
+    && Number(hopeValue) >= 0
+    && Number(hopeValue) <= HOPE_MAX
+    && Number.isInteger(Number(hopeValue))
+  );
   return sheet && typeof sheet === "object" && !Array.isArray(sheet)
     && sheet.version === 1
     && validateStableFormValues(sheet.fields)
+    && validHopeValue
     && (sheet.character === undefined || (sheet.character && typeof sheet.character === "object" && !Array.isArray(sheet.character)
       && Object.values(sheet.character).every((value) => typeof value === "string" || typeof value === "number")))
     && (sheet.equipmentFields === undefined || (sheet.equipmentFields && typeof sheet.equipmentFields === "object" && !Array.isArray(sheet.equipmentFields)
@@ -1934,10 +2060,11 @@ function validateSheetBackup(sheet) {
       && typeof row.title === "string" && typeof row.description === "string" && typeof row.notation === "string"
       && (row.selected === undefined || typeof row.selected === "boolean")
       && (row.adjustment === undefined || ["none", "bonus", "penalty"].includes(row.adjustment)))))
+    && (sheet.notes === undefined || typeof sheet.notes === "string")
     && Array.isArray(sheet.experienceRows) && sheet.experienceRows.every((row) => row && typeof row === "object" && !Array.isArray(row)
       && (row.name === undefined || typeof row.name === "string")
       && (row.value === undefined || typeof row.value === "string" || typeof row.value === "number"))
-    && ["active", "passive"].includes(sheet.mode);
+    && (sheet.mode === undefined || ["active", "passive"].includes(sheet.mode));
 }
 
 function validateCharacterFeatures(features) {
@@ -1964,7 +2091,7 @@ function readImportStorage(key) {
 
 function writeImportStorage(key, value) {
   localStorage.setItem(key, value);
-  if (localStorage.getItem(key) !== value) throw new Error("Die Daten konnten nicht vollständig gespeichert werden.");
+  if (localStorage.getItem(key) !== value) throw createLocalizedError("errors.dataSaveIncomplete");
 }
 
 document.getElementById("export-json").addEventListener("click", () => {
@@ -1985,9 +2112,11 @@ document.getElementById("export-json").addEventListener("click", () => {
     link.href = url;
     link.download = "daggerheart-dashboard.json";
     link.click();
-    status.textContent = "JSON export downloaded.";
+    status.textContent = t("errors.jsonExportSuccess");
   } catch (error) {
-    status.textContent = `Export failed: ${error.message || "Daten konnten nicht gelesen werden."}`;
+    status.textContent = t("errors.jsonExportFailed", {
+      error: getLocalizedErrorMessage(error, "errors.exportReadFailed"),
+    });
   } finally {
     if (url) URL.revokeObjectURL(url);
   }
@@ -1997,18 +2126,133 @@ document.getElementById("import-json").addEventListener("click", () => {
   document.getElementById("import-json-file").click();
 });
 
+const MAX_IMPORT_FILE_SIZE = 2 * 1024 * 1024;
+const IMPORT_LIST_LIMITS = Object.freeze({
+  domainCards: 100,
+  characterFeatures: 18,
+  classFeatures: 100,
+  experienceRows: 100,
+  customRollRows: 100,
+  weaponSlots: 20,
+  armorSlots: 20,
+  tracks: 32,
+  trackMarks: 100,
+  traits: 32,
+});
+const IMPORT_TEXT_LIMITS = Object.freeze({
+  name: 500,
+  shortText: 500,
+  description: 20_000,
+  notation: 1_000,
+  field: 20_000,
+  notesHtml: 100_000,
+});
+function assertImportTextLength(value, maximum) {
+  if (typeof value === "string" && value.length > maximum) {
+    throw createLocalizedError("errors.importTextTooLong", { limit: maximum });
+  }
+}
+function validateImportTextLimits(backup) {
+  const sheet = backup.sheet && typeof backup.sheet === "object" ? backup.sheet : backup;
+  assertImportTextLength(sheet.notes, IMPORT_TEXT_LIMITS.notesHtml);
+  Object.values(sheet.character || {}).forEach((value) => assertImportTextLength(value, IMPORT_TEXT_LIMITS.name));
+  Object.entries(sheet.fields || {}).forEach(([key, field]) => {
+    const maximum = key.toLowerCase().includes("notation") ? IMPORT_TEXT_LIMITS.notation : IMPORT_TEXT_LIMITS.field;
+    assertImportTextLength(field?.value, maximum);
+  });
+  Object.entries(sheet.equipmentFields || {}).forEach(([key, value]) => {
+    const maximum = key.endsWith("feature") ? IMPORT_TEXT_LIMITS.description
+      : key.endsWith("damage-dice") ? IMPORT_TEXT_LIMITS.notation : IMPORT_TEXT_LIMITS.shortText;
+    assertImportTextLength(value, maximum);
+  });
+  [sheet.weaponSlots, sheet.armorSlots].filter(Array.isArray).flat().forEach((slot) => {
+    Object.entries(slot || {}).forEach(([key, value]) => {
+      const maximum = key.endsWith("feature") ? IMPORT_TEXT_LIMITS.description
+        : key.endsWith("damage-dice") ? IMPORT_TEXT_LIMITS.notation : IMPORT_TEXT_LIMITS.shortText;
+      assertImportTextLength(value, maximum);
+    });
+  });
+  (Array.isArray(sheet.experienceRows) ? sheet.experienceRows : []).forEach((row) => {
+    assertImportTextLength(row?.name, IMPORT_TEXT_LIMITS.name);
+    assertImportTextLength(row?.value, IMPORT_TEXT_LIMITS.shortText);
+  });
+  (Array.isArray(sheet.customRollRows) ? sheet.customRollRows : []).forEach((row) => {
+    assertImportTextLength(row?.title, IMPORT_TEXT_LIMITS.name);
+    assertImportTextLength(row?.description, IMPORT_TEXT_LIMITS.description);
+    assertImportTextLength(row?.notation, IMPORT_TEXT_LIMITS.notation);
+  });
+  (Array.isArray(backup.domainCards) ? backup.domainCards : []).forEach((entry) => {
+    Object.entries(entry || {}).forEach(([key, value]) => assertImportTextLength(
+      value,
+      key === "description" ? IMPORT_TEXT_LIMITS.description : IMPORT_TEXT_LIMITS.shortText,
+    ));
+  });
+  (Array.isArray(backup.classFeatures) ? backup.classFeatures : []).forEach((entry) => {
+    assertImportTextLength(entry?.title, IMPORT_TEXT_LIMITS.name);
+    assertImportTextLength(entry?.description, IMPORT_TEXT_LIMITS.description);
+  });
+  Object.entries(backup.characterFeatures || {}).forEach(([key, value]) => {
+    const maximum = key.includes("description") ? IMPORT_TEXT_LIMITS.description : IMPORT_TEXT_LIMITS.name;
+    assertImportTextLength(value, maximum);
+  });
+  (Array.isArray(sheet.traits) ? sheet.traits : []).forEach((trait) => {
+    assertImportTextLength(trait?.id, IMPORT_TEXT_LIMITS.shortText);
+  });
+  (Array.isArray(sheet.tracks) ? sheet.tracks : []).forEach((track) => {
+    assertImportTextLength(track?.id, IMPORT_TEXT_LIMITS.shortText);
+  });
+}
+function validateImportListLimits(backup) {
+  const sheet = backup.sheet && typeof backup.sheet === "object" ? backup.sheet : backup;
+  const lists = [
+    ["domainCards", backup.domainCards, IMPORT_LIST_LIMITS.domainCards],
+    ["characterFeatures", backup.characterFeatures && Object.entries(backup.characterFeatures), IMPORT_LIST_LIMITS.characterFeatures],
+    ["classFeatures", backup.classFeatures, IMPORT_LIST_LIMITS.classFeatures],
+    ["weaponSlots", sheet.weaponSlots, IMPORT_LIST_LIMITS.weaponSlots],
+    ["armorSlots", sheet.armorSlots, IMPORT_LIST_LIMITS.armorSlots],
+    ["experienceRows", sheet.experienceRows, IMPORT_LIST_LIMITS.experienceRows],
+    ["customRollRows", sheet.customRollRows, IMPORT_LIST_LIMITS.customRollRows],
+    ["tracks", sheet.tracks, IMPORT_LIST_LIMITS.tracks],
+    ["traits", sheet.traits, IMPORT_LIST_LIMITS.traits],
+  ];
+  lists.forEach(([name, list, maximum]) => {
+    if (Array.isArray(list) && list.length > maximum) {
+      throw createLocalizedError("errors.importTooManyEntries", {
+        listKey: `errors.importLists.${name}`,
+        limit: maximum,
+      });
+    }
+  });
+  if (Array.isArray(sheet.tracks)) {
+    sheet.tracks.forEach((track) => {
+      const marks = Array.isArray(track) ? track : track?.marked;
+      if (Array.isArray(marks) && marks.length > IMPORT_LIST_LIMITS.trackMarks) {
+        throw createLocalizedError("errors.importTooManyEntries", {
+          listKey: "errors.importTrackMarks",
+          limit: IMPORT_LIST_LIMITS.trackMarks,
+        });
+      }
+    });
+  }
+}
 document.getElementById("import-json-file").addEventListener("change", async (event) => {
   const [file] = event.target.files;
   if (!file) return;
   const status = document.getElementById("settings-status");
   try {
+    if (file.size > MAX_IMPORT_FILE_SIZE) {
+      throw createLocalizedError("errors.importFileTooLarge", { limit: MAX_IMPORT_FILE_SIZE / (1024 * 1024) });
+    }
     let imported;
     try {
       imported = JSON.parse(await file.text());
     } catch {
-      throw new Error("Die JSON-Datei ist fehlerhaft oder kann nicht gelesen werden.");
+      throw createLocalizedError("errors.invalidJsonFile");
     }
-    if (!imported || typeof imported !== "object" || Array.isArray(imported)) throw new Error(t("errors.unsupportedJson"));
+    if (!imported || typeof imported !== "object" || Array.isArray(imported)) throw createLocalizedError("errors.unsupportedJson");
+    clampHopeBackup(imported.sheet && typeof imported.sheet === "object" ? imported.sheet : imported);
+    validateImportListLimits(imported);
+    validateImportTextLimits(imported);
     const isFullBackup = imported && typeof imported === "object" && !Array.isArray(imported)
       && imported.version === 1 && validateSheetBackup(imported.sheet)
       && validateDomainCards(imported.domainCards)
@@ -2017,10 +2261,10 @@ document.getElementById("import-json-file").addEventListener("change", async (ev
     const hasBackupEnvelope = imported && typeof imported === "object" && !Array.isArray(imported)
       && ["sheet", "domainCards", "characterFeatures", "classFeatures"].some((key) => key in imported);
     const isLegacyBackup = !hasBackupEnvelope && validateSheetBackup(imported);
-    if (!isFullBackup && !isLegacyBackup) throw new Error(t("errors.unsupportedJson"));
+    if (!isFullBackup && !isLegacyBackup) throw createLocalizedError("errors.unsupportedJson");
     const sheetToStore = isFullBackup ? imported.sheet : imported;
     if (!validateSheetBackup(sheetToStore)) {
-      throw new Error("Das Backup verwendet ein nicht unterstütztes Formularformat.");
+      throw createLocalizedError("errors.unsupportedSheetFormat");
     }
     const replacements = isFullBackup
       ? [
@@ -2030,6 +2274,10 @@ document.getElementById("import-json-file").addEventListener("change", async (ev
         { key: `${featureStorageKey}-class-list`, value: JSON.stringify(imported.classFeatures) },
       ]
       : [{ key: storageKey, value: JSON.stringify(imported) }];
+    if (typeof sheetToStore.notes === "string") {
+      const safeNotes = sanitizeNotes(sheetToStore.notes);
+      replacements.push({ key: notesStorageKey, value: safeNotes });
+    }
     const previous = replacements.map(({ key }) => ({ key, ...readImportStorage(key) }));
     const previousSheet = getSheetData();
     const previousDomainCards = domainCards;
@@ -2077,9 +2325,11 @@ document.getElementById("import-json-file").addEventListener("change", async (ev
       }
       throw error;
     }
-    status.textContent = "JSON imported successfully.";
+    status.textContent = t("errors.jsonImportSuccess");
   } catch (error) {
-    status.textContent = `Import failed: ${error.message || "Datei konnte nicht gelesen werden."}`;
+    status.textContent = t("errors.jsonImportFailed", {
+      error: getLocalizedErrorMessage(error, "errors.importReadFailed"),
+    });
   } finally {
     event.target.value = "";
   }

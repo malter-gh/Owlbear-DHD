@@ -1,4 +1,4 @@
-/* Inspiriert von fantasy character sheets: dunkle Tinte, Pergamentflächen und klare Akzentfarben. */
+/* Inspired by fantasy character sheets: dark ink, parchment surfaces, and clear accent colors. */
 :root {
   color-scheme: dark;
   --bg: #211f2d;
@@ -55,7 +55,12 @@ body {
   background-image: none;
 }
 #full-extension { display: none; }
-.sidebar { display: flex; width: 84px; height: 100%; max-height: 100%; min-height: 0; flex: 0 0 auto; flex-direction: column; align-items: center; gap: 12px; padding: 8px 10px; overflow-y: auto; background: var(--paper); }
+.sidebar { display: flex; width: 84px; height: 100%; max-height: 100%; min-height: 0; flex: 0 0 auto; flex-direction: column; align-items: center; gap: 12px; padding: 8px 10px; overflow-y: auto; background: var(--sidebar-background, var(--paper)); transition: background 0.25s ease; }
+.sidebar[data-roll-outcome="hope"] { --sidebar-background: linear-gradient(to bottom, var(--paper) 0%, #ff5500 100%); }
+.sidebar[data-roll-outcome="fear"] { --sidebar-background: linear-gradient(to bottom, var(--paper) 0%, #ff00ff 100%); }
+.sidebar[data-roll-outcome="hope"] .sidebar-roll,
+.sidebar[data-roll-outcome="fear"] .sidebar-roll { background: var(--primary-muted); }
+.roll-outcome-fading .sidebar { --sidebar-background: var(--paper); }
 .sidebar-expand, .sidebar-roll { width: 100%; min-height: 40px; border: 1px solid var(--border); border-radius: 6px; background: var(--paper-raised); color: var(--text); font: inherit; cursor: pointer; }
 .sidebar-expand { align-self: stretch; width: calc(100% + 20px); min-height: 24px; margin: -8px -10px 0; padding: 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: var(--paper); color: var(--text-secondary); font-size: 17px; font-weight: 700; line-height: 1; }
 .sidebar-expand + .sidebar-traits { margin-top: 0; }
@@ -67,10 +72,13 @@ body {
 .sidebar-trait-last { padding-bottom: 8px; border-bottom: 1px solid var(--border); }
 .sidebar-resource { display: block; width: 100%; flex: 0 0 auto; }
 .sidebar-hope { width: 100%; min-width: 0; flex: 0 0 auto; margin: 0; }
-.sidebar-resource-cycle { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: transparent; color: var(--primary); font: inherit; cursor: pointer; }
+.sidebar-resource-cycle { display: block; width: 100%; margin: 0; padding: 0; color: var(--primary); font: inherit; }
 .sidebar-resource-cycle span { display: block; margin: 0; color: var(--primary); font-size: 11px; font-weight: 600; text-align: center; }
-.sidebar-resource-cycle:hover span, .sidebar-resource-cycle:focus-visible span { text-decoration: underline; }
 .sidebar-hope .sidebar-trait-value { min-height: 40px; }
+.sidebar-resource-next { position: absolute; top: -7px; right: -7px; z-index: 1; display: grid; width: 20px; height: 20px; place-items: center; padding: 0; border: 2px solid var(--primary-muted); border-radius: 50%; background: var(--paper); color: var(--primary); font: inherit; font-size: 14px; font-weight: 400; line-height: 1; cursor: pointer; }
+.sidebar-resource-next { transform: rotate(60deg); }
+.sidebar-resource-next:hover, .sidebar-resource-next:focus-visible { border-color: var(--primary); color: var(--text); }
+.sidebar-resource-next:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; }
 .sidebar-hope input { width: 100%; min-height: 38px; margin: 0; padding: 7px 3px; border: 0; border-radius: 6px; background: transparent; color: var(--text); font-size: 18px; font-weight: 700; text-align: center; }
 .sidebar-hope input.is-zero { color: var(--text-secondary); }
 .sidebar-divider { width: 100%; flex: 0 0 auto; margin: 0; border: 0; border-top: 1px solid var(--border); }
@@ -307,7 +315,7 @@ input, textarea, select {
 }
 textarea { resize: vertical; line-height: 1.45; }
 input:hover, textarea:hover, select:hover { border-color: #9787a7; }
-input[type="number"].dicemode:not([data-equipment-field]) { cursor: help; }
+input[type="number"].dicemode:not([data-equipment-field]) { cursor: auto; }
 input[type="number"].dicemode[data-equipment-field] { cursor: not-allowed; }
 input[type="number"].dicemode:read-only::-moz-number-spin-box { display: none; }
 input[type="number"].dicemode:read-only::-webkit-inner-spin-button,
@@ -321,6 +329,7 @@ textarea.dicemode,
 .delete-experience.dicemode,
 #add-experience.dicemode,
 [data-equipment-field].dicemode { cursor: not-allowed; }
+.experience input[type="text"].dicemode { cursor: auto; }
 input:focus, textarea:focus {
   outline: none;
   box-shadow: none;
@@ -412,7 +421,6 @@ body:not(.edit-mode) .domain-card.collapsed .domain-card-header::after, body:not
 .notes-editor blockquote { margin: 8px 0; padding-left: 12px; border-left: 3px solid var(--primary-muted); color: var(--text-secondary); }
 
 /* Domain Cards tab */
-.domain-card-toolbar { display: flex; justify-content: flex-end; margin-bottom: var(--panel-gap); }
 .domain-card-edit-controls { display: none; align-items: center; gap: 5px; margin-top: 10px; }
 body.edit-mode .domain-card-description-row { display: grid; grid-template-columns: minmax(0, 1fr) 48px; align-items: stretch; gap: 8px; }
 body.edit-mode .domain-card-edit-controls { display: flex; flex-direction: column; justify-content: center; gap: 6px; margin: 0; }
@@ -616,10 +624,10 @@ body.edit-mode .character-feature-add { display: block; }
 .stats-panel[class~="2-3"] { grid-column: span 4; }
 .stats-panel[class~="1-2"] { grid-column: span 3; }
 .stats-panel[class~="1-1"] { grid-column: span 6; }
-.threshold-panel, .hope-section, .condition-section, .experiences-section { grid-area: auto; }
+.threshold-panel, .hope-section, .status-indicators, .experiences-section { grid-area: auto; }
 .threshold-panel, .hope-section { min-height: 80px; }
 .stats-panel h3 { margin: 0 0 10px; }
-.condition-section .track:last-child { margin-bottom: 0; }
+.status-indicators .track:last-child { margin-bottom: 0; }
 .custom-roll-row { display: flex; width: 100%; align-items: stretch; padding: 0; border: 0; }
 .custom-roll-content { position: relative; display: flex; width: 100%; min-height: 54px; flex-direction: column; justify-content: center; padding: 8px 10px 8px 10px; background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius); }
 .custom-roll-edit-fields { display: grid; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -674,7 +682,7 @@ body.edit-mode .character-feature-add { display: block; }
   line-height: 1;
 }
 .hope-divider { height: 0; margin: 0; border: 0; border-top: 1px solid var(--border); }
-.condition-divider { height: 0; margin: 12px calc(-1 * var(--panel-padding)); border: 0; border-top: 1px solid var(--border); }
+.status-indicators-divider { height: 0; margin: 12px calc(-1 * var(--panel-padding)); border: 0; border-top: 1px solid var(--border); }
 .hope-section .track { margin: 0; }
 .hope-section .track.dicemode { flex-wrap: wrap; }
 .hope-section .track.dicemode > span,
@@ -690,8 +698,8 @@ body.edit-mode .character-feature-add { display: block; }
 .hope-section .hope-pips .pip:hover { transform: rotate(45deg) scale(.82); }
 .hope-section .hope-pips .pip.on { box-shadow: inset 0 0 0 4px var(--paper-raised); }
 .armor-track { margin-bottom: 10px; }
-.condition-section .track.dicemode { gap: 8px; }
-.condition-section .track.dicemode .pips {
+.status-indicators .track.dicemode { gap: 8px; }
+.status-indicators .track.dicemode .pips {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   width: 100%;
@@ -700,13 +708,13 @@ body.edit-mode .character-feature-add { display: block; }
   flex: 1 1 auto;
   gap: 4px;
 }
-.condition-section .track.dicemode .pip {
+.status-indicators .track.dicemode .pip {
   width: 100%;
   height: 22px;
   min-width: 0;
   border-radius: 6px;
 }
-.condition-section .track.dicemode .pip:hover { transform: none; }
+.status-indicators .track.dicemode .pip:hover { transform: none; }
 .hope-feature { margin: 12px 0 0; }
 .basics { margin-bottom: 0; gap: 8px; }
 .basics input { text-align: center; }
@@ -742,7 +750,7 @@ body.edit-mode .character-feature-add { display: block; }
 .track > span { color: var(--text-secondary); font-size: 12px; font-weight: 700; line-height: 1.2; }
 .track > span:first-child { width: 64px; flex: 0 0 64px; }
 .track > span:last-child:not(:first-child) { min-width: 0; flex: 1 1 auto; }
-.condition-section .track:not(.dicemode) > span:last-child { flex: 1 1 100%; }
+.status-indicators .track:not(.dicemode) > span:last-child { flex: 1 1 100%; }
 .track-size { box-sizing: border-box; width: 52px; min-height: var(--control-height); margin: 0; padding: 6px 4px; text-align: center; line-height: 1.2; }
 .track .pips { display: none; }
 .track.dicemode .track-size { display: none; }
@@ -895,7 +903,6 @@ body.edit-mode .weapon-fields { width: 100%; }
   .armor-fields .armor-feature { grid-column: 1; }
 }
 
-/* Inventory & Gold tab: no corresponding page section exists yet */
 
 /* Settings section */
 .page#settings.active {
@@ -906,6 +913,7 @@ body.edit-mode .weapon-fields { width: 100%; }
 }
 .page#settings > .settings-heading { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .settings-heading h2 { margin: 0; }
+.settings-heading .extension-version { margin: 3px 0 0; color: var(--text-secondary); font-size: 12px; }
 .settings-documentation { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 13px; font-weight: 600; text-decoration: none; }
 .settings-documentation:hover, .settings-documentation:focus-visible { color: var(--primary); text-decoration: underline; }
 .settings-documentation:focus-visible { outline: 2px solid var(--secondary); outline-offset: 3px; }
@@ -920,20 +928,11 @@ body.edit-mode .weapon-fields { width: 100%; }
 .page#settings > .settings-json { grid-column: 2; }
 .page#settings > .settings-notices { grid-column: 1 / -1; padding: 10px 14px; }
 .settings-notices p { margin: 0; font-size: 12px; line-height: 1.45; }
-.settings-dice-container {
-  grid-column: 1 / -1;
-  min-height: 120px;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: transparent;
-}
 .settings-dice-plus { display: none; }
 .page#settings.show-dice-plus .settings-dice-plus { display: block; }
 @media (max-width: 520px) {
   .page#settings.active { grid-template-columns: minmax(0, 1fr); }
-  .page#settings > .settings-json,
-  .settings-dice-container { grid-column: 1; }
+  .page#settings > .settings-json { grid-column: 1; }
 }
 .settings-panel h3 { margin: 0 0 10px; }
 .settings-panel p { color: var(--text-secondary); }

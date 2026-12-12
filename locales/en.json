@@ -1,7 +1,7 @@
 {
   "tabs": {
     "character": "Character",
-    "stats": "Traits & Stats",
+    "stats": "Traits, Stats 'n' Rolls",
     "equipment": "Equipment",
     "domain": "Domain Cards",
     "notes": "Notes"
@@ -9,10 +9,9 @@
   "mode": {
     "active": "Dice mode",
     "passive": "Edit mode",
-    "ariaLabel": "Inventory mode: {mode}",
     "title": "Mode: {mode}",
-    "activeAria": "Inventarmodus: {mode}",
-    "activeTitle": "Modus: {mode}"
+    "ariaLabel": "Mode: {mode}",
+    "activeTitle": "Mode: {mode}"
   },
   "trait": {
     "agility": "Agility",
@@ -35,7 +34,12 @@
     "stress": "Stress",
     "armorMaximum": "Max. available Armor slots",
     "hpMaximum": "Max. available Hit-Point slots",
-    "stressMaximum": "Max. available Stress slots"
+    "stressMaximum": "Max. available Stress slots",
+    "hopeMaximum": "Max. available Hope slots",
+    "statusBar": "Status bar",
+    "hopeSlots": "Max. available Hope slots",
+    "equipment": "Equipment",
+    "notesFormatting": "Notes formatting"
   },
   "buttons": {
     "settings": "Settings",
@@ -43,8 +47,8 @@
     "rollWithHopeFear": "Roll with Hope/Fear",
     "duality": "Duality",
     "reaction": "Reaction",
-    "rollNormal": "Normal roll (2d12)",
     "extraDiceNotation": "Additional dice notation",
+    "specialDiceNotations": "Special dice notations",
     "extraDiceNotationPlaceholder": "e.g. 1d6+2",
     "addExperience": "Add experience",
     "deleteExperience": "Delete experience",
@@ -54,7 +58,9 @@
     "importJson": "Import JSON",
     "clearExtensionStorage": "Clear extension storage",
     "openFullExtension": "Open full extension",
-    "closeFullExtension": "Return to quick trait roller"
+    "closeFullExtension": "Return to quick trait roller",
+    "changeDisplayedTrack": "Change displayed track",
+    "quickTraitRoller": "Quick trait roller"
   },
   "app": {
     "title": "Daggerheart Dashboard"
@@ -63,7 +69,6 @@
     "name": "Name",
     "pronouns": "Pronouns",
     "level": "Level",
-    "ancestry": "Ancestry",
     "ancestry1": "Ancestry 1",
     "ancestry2": "Ancestry 2",
     "community": "Community",
@@ -77,19 +82,28 @@
     "transformationFeatureDescription1": "Transformation Feature 1 — Description",
     "transformationFeatureTitle2": "Transformation Feature 2 — Title",
     "transformationFeatureDescription2": "Transformation Feature 2 — Description",
-    "transformations": {"demigod": "Demigod", "ghost": "Ghost", "reanimated": "Reanimated", "shapeshifter": "Shapeshifter", "vampire": "Vampire", "werewolf": "Werewolf"}, 
-    "ancestryFeatures": "Ancestry Features",
+    "transformations": {
+      "demigod": "Demigod",
+      "ghost": "Ghost",
+      "reanimated": "Reanimated",
+      "shapeshifter": "Shapeshifter",
+      "vampire": "Vampire",
+      "werewolf": "Werewolf"
+    },
     "ancestryFeatures1": "Ancestry Feature 1",
     "ancestryFeatures2": "Ancestry Feature 2",
-    "communityFeatures": "Community Feature",
+    "communityFeaturesPlural": "Community Features",
+    "uploadImage": "Upload image",
+    "upload": "Upload",
+    "portrait": "Character portrait",
     "classFeatures": "Class Features",
     "subClassFeatures": "Sub-Class Features",
-    "ancestryFeatureTitle1": "Ancestry 1 — Feature title",
+    "ancestryFeatureTitle1": "Ancestry 1 — Feature",
     "ancestryFeatureDescription1": "Ancestry 1 — Description",
-    "ancestryFeatureTitle2": "Ancestry 2 — Feature title",
+    "ancestryFeatureTitle2": "Ancestry 2 — Feature",
     "ancestryFeatureDescription2": "Ancestry 2 — Description",
-    "communityFeatureTitle": "Community — Feature title",
-    "communityFeatureDescription": "Community — Description",
+    "communityFeatureTitle": "Community Feature",
+    "communityFeatureDescription": "Community Feature — Description",
     "hopeFeature": "Hope Feature",
     "hopeDescription": "Hope Feature — Description",
     "classFeatureTitle": "Class — Feature title",
@@ -98,8 +112,11 @@
     "deleteFeature": "Delete feature",
     "confirmDeleteFeature": "Delete this feature?",
     "foundationFeature": "FOUNDATION FEATURE",
+    "foundationDescription": "Foundation feature description",
     "specializationFeature": "SPECIALIZATION FEATURE",
+    "specializationDescription": "Specialization feature description",
     "masteryFeature": "MASTERY FEATURE",
+    "masteryDescription": "Mastery feature description",
     "ancestries": {
       "aetheris": "Aetheris",
       "clank": "Clank",
@@ -169,8 +186,6 @@
       "schoolOfKnowledge": "School of Knowledge",
       "schoolOfWar": "School of War"
     },
-    "domain1": "Domain 1",
-    "domain2": "Domain 2",
     "communities": {
       "duneborne": "Duneborne",
       "freeborne": "Freeborne",
@@ -228,7 +243,7 @@
     "addArmor": "Add Armor",
     "confirmDeleteArmor": "Delete armor “{name}”?",
     "weaponName": "Weapon Name",
-    "confirmDeleteWeapon": "Delete weapon “{name}”?", 
+    "confirmDeleteWeapon": "Delete weapon “{name}”?",
     "activeArmor": "Armor",
     "armorName": "Armour Name",
     "baseScore": "Base Score",
@@ -262,6 +277,8 @@
     "primaryTrait": "Primary weapon trait",
     "primaryRange": "Primary weapon range",
     "primaryDamage": "Primary weapon damage dice and type",
+    "primaryDamageDice": "Primary weapon damage dice",
+    "primaryDamageType": "Primary weapon damage type",
     "primaryFeature": "Primary weapon feature",
     "secondaryName": "Secondary weapon name",
     "secondaryTrait": "Secondary weapon trait",
@@ -285,16 +302,17 @@
     "language": "Language",
     "threshold": "Threshold",
     "hope": "Hope",
-    "condition": "Character Condition",
     "experiences": "Experiences",
     "dicePlus": "Dice+",
     "jsonImportExport": "JSON Import / Export",
     "settings": "Information",
     "documentation": "Documentation",
-    "debugTools": "Debug tools"
+    "debugTools": "Debug tools",
+    "statusIndicators": "Status Indicators"
   },
   "info": {
     "exportImport": "Export the saved field entries or import a previously exported JSON file.",
+    "backupImageExcluded": "Character images are not included in backups.",
     "legalNotices": "Daggerheart Dashboard is an independent community extension for Owlbear Rodeo and is not affiliated with or endorsed by Owlbear Rodeo, Darrington Press, or Dice+. Owlbear Rodeo, Daggerheart, and Dice+ are the property of their respective rights holders. Character data and preferences are stored locally; room and player information are used for the Dice+ integration.",
     "legalLinksLabel": "Links:",
     "languagePreference": "The language follows your browser setting by default. You can choose a language manually here."
@@ -337,7 +355,7 @@
     "language": "Language",
     "minorThreshold": "Major threshold",
     "majorThreshold": "Severe threshold",
-    "hopeMaximum": "Hope maximum",
+    "hopeMaximum": "Max. available Hope slots",
     "armorMaximum": "Armor maximum",
     "hpMaximum": "HP maximum",
     "stressMaximum": "Stress maximum",
@@ -352,7 +370,6 @@
     "majorThreshold": "Severe starts at this threshold.",
     "hope": "Spend a Hope to use an experience or help an ally. Spend 3 Hope to temporarily Distract a target within Close range, giving them a −2 penalty to their Difficulty.",
     "hopeLabel": "Hope rules",
-    "characterCondition": "Test",
     "agility": "Sprint, leap, maneuver, dodge, balance, etc.",
     "strength": "Lift, smash, grapple, push, pull, etc.",
     "finesse": "Control, hide, tinker, pick a lock, disarm a trap, use sleight of hand, perform surgery, etc.",
@@ -360,11 +377,10 @@
     "presence": "Charm, perform, deceive, persuade, intimidate, inspire, negotiate, etc.",
     "knowledge": "Recall, analyze, comprehend, identify, analyze tactics, decipher, etc.",
     "evasion": "The threshold an attack must meet to hit you.",
-    "conditionLabel": "Character condition help",
     "experiences": "Spend a Hope to use an experience.",
     "experiencesLabel": "Experiences help",
-    "hopePips": "Spend a Hope to help an ally by rolling an 1d6 advantage die to add to an ally's roll.",
-    "condition": "Test"
+    "statusIndicatorsLabel": "Status indicators help",
+    "statusIndicators": "You always mark the condition, the fewer marks you have, the better. When a condition is at its maximum it is exhausted."
   },
   "confirm": {
     "clearExtensionStorage": "Clear all local storage for this extension? This action cannot be undone."
@@ -380,15 +396,33 @@
     "waitForCurrentRoll": "Wait for the current Dice+ roll to finish.",
     "invalidRollValues": "The trait or experience value is not a valid number.",
     "resultReceived": "Result received",
+    "resultValue": "Result: {value}",
+    "rollSummaryWithLabel": "{label}: {summary}",
+    "rollSummary": "{summary}",
+    "rollResult": "Roll result: {result}",
+    "rollDescriptionSummary": "{result}{outcome}",
+    "rollResultWithLabel": "{label}: {result}",
+    "dicePlusRollResult": "{label}: {result}",
+    "dicePlusRollComplete": "{label}: Roll complete.",
+    "rollComplete": "Roll complete.",
+    "dicePlusTestRollComplete": "Dice+ completed the test roll.",
+    "rollFailedWithError": "Roll failed: {error}",
+    "damageRollFailed": "Damage roll failed: {error}",
     "rollFailed": "Roll failed",
     "connectionFailed": "Dice+ connection failed: {error}",
-    "rollSendFailed": "The roll could not be sent to Dice+: {error}",
+    "rollSendFailed": "{label}: The roll could not be sent to Dice+: {error}",
     "rollTimedOut": "{label}: Timed out waiting for Dice+. Check the connection and try again.",
-    "rollInProgress": "{label} rolling with Dice+…",
-    "rollFinished": "Roll finished.",
-    "rollWithoutResult": "Roll received, but without a result value.",
+    "rollTimedOutFallback": "Timed out waiting for Dice+. Check the connection and try again.",
+    "rollInProgress": "{label} rolling via Dice+…",
+    "rollFinished": "Roll received.",
+    "rollWithoutResult": "Roll received without a result value.",
+    "dicePlusRoll": "Dice+ roll",
+    "dicePlusTestRollLabel": "1d12 test roll",
+    "dicePlusUnknownError": "Dice+ reported an unknown error.",
+    "dicePlusRollFailedWithLabel": "{label}: Dice+ could not perform the roll.",
+    "dicePlusWaitingAttempt": "Waiting for Dice+ in the room… ({attempt}/{attempts})",
     "dicePlusRollFailed": "Dice+ could not execute the roll.",
-    "dicePlusTestRollFailed": "Dice+ could not execute the test roll.",
+    "dicePlusTestRollFailed": "Dice+ could not perform the test roll.",
     "extensionStorageCleared": "Extension storage has been cleared.",
     "obrConnecting": "Connecting to Owlbear Rodeo…",
     "obrReadingPlayer": "OBR connected. Reading player information…",
@@ -398,20 +432,38 @@
   "roll": {
     "withHope": " with HOPE",
     "withFear": " with FEAR",
-    "criticalSuccess": " CRITICAL SUCCESS",
-    "testLabel": "1d12 test roll",
-    "testDescription": "Test roll"
-  },
-  "experience": {
-    "active": "active",
-    "passive": "passive",
-    "activate": "Activate {name}",
-    "deactivate": "Deactivate {name}"
+    "criticalSuccess": " CRITICAL SUCCESS"
   },
   "errors": {
     "unsupportedJson": "Unsupported JSON format.",
+    "importFileTooLarge": "The selected file is too large. Maximum size: {limit} MB.",
+    "importTooManyEntries": "Too many entries in {list}. Maximum: {limit}.",
+    "importTextTooLong": "An imported text field is too long. Maximum: {limit} characters.",
+    "importTrackMarks": "Track marks",
+    "importLists": {
+      "domainCards": "domain cards",
+      "characterFeatures": "character features",
+      "classFeatures": "class features",
+      "experienceRows": "experiences",
+      "customRollRows": "custom rolls",
+      "weaponSlots": "weapon slots",
+      "armorSlots": "armor slots",
+      "tracks": "tracks",
+      "traits": "traits"
+    },
     "jsonImportSuccess": "JSON imported successfully.",
     "jsonExportSuccess": "JSON export downloaded.",
-    "jsonImportFailed": "Import failed: {error}"
+    "jsonImportFailed": "Import failed: {error}",
+    "jsonExportFailed": "Export failed: {error}",
+    "invalidJsonFile": "The JSON file is invalid or could not be read.",
+    "invalidCharacterImage": "The selected file could not be read as an image. Please choose an image file.",
+    "characterImageTooLarge": "The image is too large. The maximum file size is {limit} MB.",
+    "characterImageSaveFailed": "The image could not be saved. Local storage may be full. Please clear saved data or choose a smaller image.",
+    "unsupportedSheetFormat": "The backup uses an unsupported form format.",
+    "invalidCharacterSheet": "The imported character sheet has an invalid format.",
+    "invalidFormValues": "Saved form values are invalid.",
+    "dataSaveIncomplete": "The data could not be saved completely.",
+    "importReadFailed": "Could not read the file.",
+    "exportReadFailed": "Could not read the data."
   }
 }

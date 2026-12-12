@@ -21,6 +21,44 @@ function errorMessage(error) {
   return error instanceof Error ? error.message : String(error);
 }
 
+let currentStatusMessage = null;
+let currentStatusTitle = null;
+let currentResultMessage = null;
+function translateStatus(key, values = {}) {
+  const translatedValues = { ...values };
+  ["label", "result"].forEach((field) => {
+    if (translatedValues[`${field}Key`]) translatedValues[field] = t(translatedValues[`${field}Key`]);
+    delete translatedValues[`${field}Key`];
+  });
+  return t(`status.${key}`, translatedValues);
+}
+function setStatus(key, values = {}) {
+  currentStatusMessage = () => translateStatus(key, values);
+  status.textContent = currentStatusMessage();
+  return status.textContent;
+}
+function setStatusTitle(key, values = {}) {
+  currentStatusTitle = () => translateStatus(key, values);
+  sheetRollDescription.title = currentStatusTitle();
+}
+function setExternalStatusTitle(message) {
+  currentStatusTitle = typeof message === "function" ? message : () => message;
+  sheetRollDescription.title = currentStatusTitle();
+}
+function setResult(key, values = {}) {
+  currentResultMessage = () => translateStatus(key, values);
+  result.textContent = currentResultMessage();
+}
+function clearResult() {
+  currentResultMessage = null;
+  result.textContent = "";
+}
+window.addEventListener("locale-changed", () => {
+  if (currentStatusMessage) status.textContent = currentStatusMessage();
+  if (currentStatusTitle) sheetRollDescription.title = currentStatusTitle();
+  if (currentResultMessage) result.textContent = currentResultMessage();
+});
+
 function getDualityOutcome(result) {
   const groups = Array.isArray(result?.groups) ? result.groups : [];
   const getValue = (name) => {
@@ -45,14 +83,21 @@ function setSheetStatusTone(outcome) {
   root.classList.remove("roll-outcome-fading");
   if (outcome === "neutral") {
     delete root.dataset.rollOutcome;
+    delete document.getElementById("sidebar").dataset.rollOutcome;
     return;
   }
 
   root.dataset.rollOutcome = outcome;
+  if (outcome === "hope" || outcome === "fear") {
+    document.getElementById("sidebar").dataset.rollOutcome = outcome;
+  } else {
+    delete document.getElementById("sidebar").dataset.rollOutcome;
+  }
   rollOutcomeTimeoutId = setTimeout(() => {
     root.classList.add("roll-outcome-fading");
     rollOutcomeFadeTimeoutId = setTimeout(() => {
       delete root.dataset.rollOutcome;
+      delete document.getElementById("sidebar").dataset.rollOutcome;
       root.classList.remove("roll-outcome-fading");
     }, 8000);
   }, 12000);
@@ -61,9 +106,7 @@ function setSheetStatusTone(outcome) {
 function setDicePlusReady(ready) {
   dicePlusReady = ready;
   rollButton.disabled = !ready;
-  status.textContent = ready
-    ? "Dice+ ist im selben Owlbear-Rodeo-Raum bereit."
-    : "Dice+ wurde nicht gefunden. Aktiviere Dice+ im selben Raum und prüfe erneut.";
+  setStatus(ready ? "dicePlusReady" : "dicePlusUnavailable");
 }
 
 function checkDicePlus(timeoutMs = 1500) {
@@ -105,20 +148,36 @@ function listenForRolls() {
     clearTimeout(pending.timeoutId);
     pendingRolls.delete(roll.rollId);
     rollButton.disabled = !dicePlusReady || pendingRolls.size > 0;
-    result.textContent = roll.result?.totalValue == null
-      ? "Wurf empfangen, aber ohne Ergebniswert."
-      : `Ergebnis: ${roll.result.totalValue}`;
-    status.textContent = pending.label
-      ? `${pending.label}: ${roll.result?.rollSummary || roll.result?.totalValue || "Wurf abgeschlossen."}`
-      : roll.result?.rollSummary || "Dice+ hat den Testwurf abgeschlossen.";
+    if (roll.result?.totalValue == null) {
+      setResult("rollWithoutResult");
+    } else {
+      setResult("resultValue", { value: roll.result.totalValue });
+    }
+    const statusValues = {
+      label: pending.label || "",
+      labelKey: pending.label ? "" : "status.dicePlusTestRollLabel",
+      summary: roll.result?.rollSummary || "",
+      result: roll.result?.totalValue ?? "",
+    };
+    const resultStatusKey = roll.result?.rollSummary
+      ? pending.label ? "rollSummaryWithLabel" : "rollSummary"
+      : roll.result?.totalValue != null
+        ? pending.label ? "dicePlusRollResult" : "rollResult"
+        : pending.label ? "dicePlusRollComplete" : "dicePlusTestRollComplete";
+    setStatus(resultStatusKey, statusValues);
     const outcome = getDualityOutcome(roll.result);
     const rollSummary = roll.result?.totalValue == null
-      ? "Ergebnis empfangen"
+      ? t("status.resultReceived")
       : pending.damageSummary
         ? pending.damageSummary(roll.result)
         : `${roll.result.totalValue}${outcome}`;
     sheetRollDescription.textContent = rollSummary;
-    sheetRollDescription.title = rollSummary;
+    if (roll.result?.totalValue == null) setExternalStatusTitle(() => t("status.resultReceived"));
+    else if (pending.damageSummary) setExternalStatusTitle(() => pending.damageSummary(roll.result));
+    else setStatusTitle("rollDescriptionSummary", {
+      result: roll.result.totalValue,
+      outcome: getDualityOutcome(roll.result),
+    });
     setSheetStatusTone(outcome.includes("HOPE") ? "hope" : outcome.includes("FEAR") ? "fear" : outcome.includes("CRITICAL") ? "critical" : "neutral");
     document.dispatchEvent(new CustomEvent("daggerheart:trait-roll-finished", {
       detail: { trait: pending.trait, summary: rollSummary },
@@ -130,19 +189,23 @@ function listenForRolls() {
     const pending = pendingRolls.get(error?.rollId);
     if (!pending) return;
 
-    result.textContent = error.error || "Dice+ meldete einen unbekannten Fehler.";
+    if (error.error) {
+      currentResultMessage = null;
+      result.textContent = error.error;
+    } else {
+      setResult("dicePlusUnknownError");
+    }
     if (error.warning) return;
 
     clearTimeout(pending.timeoutId);
     pendingRolls.delete(error.rollId);
     rollButton.disabled = !dicePlusReady || pendingRolls.size > 0;
-    status.textContent = pending.label
-      ? `${pending.label}: Dice+ konnte den Wurf nicht ausführen.`
-      : "Dice+ konnte den Testwurf nicht ausführen.";
-    const errorSummary = error.error || "Wurf fehlgeschlagen";
+    if (pending.label) setStatus("dicePlusRollFailedWithLabel", { label: pending.label });
+    else setStatus("dicePlusTestRollFailed");
+    const errorSummary = error.error || t(pending.label ? "status.dicePlusRollFailed" : "status.dicePlusTestRollFailed");
     setSheetStatusTone("neutral");
     sheetRollDescription.textContent = errorSummary;
-    sheetRollDescription.title = errorSummary;
+    setExternalStatusTitle(errorSummary);
     document.dispatchEvent(new CustomEvent("daggerheart:trait-roll-finished", {
       detail: { trait: pending.trait, summary: errorSummary },
     }));
@@ -154,9 +217,7 @@ async function updateDicePlusStatus({ retryUntilReady = false } = {}) {
   checkingDicePlus = true;
   checkButton.disabled = true;
   rollButton.disabled = true;
-  status.textContent = retryUntilReady
-    ? "Warte auf Dice+ im Raum …"
-    : "Prüfe, ob Dice+ im Raum bereit ist …";
+  setStatus(retryUntilReady ? "dicePlusWaiting" : "dicePlusChecking");
 
   const attempts = retryUntilReady ? 8 : 1;
   try {
@@ -168,11 +229,11 @@ async function updateDicePlusStatus({ retryUntilReady = false } = {}) {
         }
       } catch (error) {
         if (attempt === attempts - 1) throw error;
-        console.warn("Dice+ ist noch nicht bereit; versuche die Verbindung erneut.", error);
+        console.warn("Dice+ is not ready yet; retrying the connection.", error);
       }
 
       if (attempt < attempts - 1) {
-        status.textContent = `Warte auf Dice+ im Raum … (${attempt + 1}/${attempts})`;
+        setStatus("dicePlusWaitingAttempt", { attempt: attempt + 1, attempts });
         await new Promise((resolve) => setTimeout(resolve, 750));
       }
     }
@@ -180,8 +241,8 @@ async function updateDicePlusStatus({ retryUntilReady = false } = {}) {
     setDicePlusReady(false);
   } catch (error) {
     setDicePlusReady(false);
-    status.textContent = `Dice+-Verbindung fehlgeschlagen: ${errorMessage(error)}`;
-    console.error("Dice+-Bereitschaft konnte nicht geprüft werden:", error);
+    setStatus("connectionFailed", { error: errorMessage(error) });
+    console.error("Could not check Dice+ readiness:", error);
   } finally {
     checkingDicePlus = false;
     checkButton.disabled = false;
@@ -197,12 +258,12 @@ async function sendRoll(diceNotation, label, showResults = false, description = 
     const pending = pendingRolls.get(rollId);
     if (!pendingRolls.delete(rollId)) return;
     rollButton.disabled = !dicePlusReady || pendingRolls.size > 0;
-    status.textContent = `${pending.label || "Dice+-Wurf"}: Zeitüberschreitung. Prüfe die Verbindung und versuche es erneut.`;
+    setStatus(pending.label ? "rollTimedOut" : "rollTimedOutFallback", { label: pending.label || "" });
     sheetRollDescription.textContent = pending.description || pending.label || "";
-    sheetRollDescription.title = status.textContent;
+    setStatusTitle(pending.label ? "rollTimedOut" : "rollTimedOutFallback", { label: pending.label || "" });
   }, 30000);
   pendingRolls.set(rollId, { timeoutId, label, description: description || label, trait, damageSummary });
-  status.textContent = `${label} wird über Dice+ gewürfelt …`;
+  setStatus("rollInProgress", { label });
 
   try {
     await OBR.broadcast.sendMessage(ROLL_CHANNEL, {
@@ -220,10 +281,10 @@ async function sendRoll(diceNotation, label, showResults = false, description = 
     clearTimeout(timeoutId);
     pendingRolls.delete(rollId);
     rollButton.disabled = !dicePlusReady || pendingRolls.size > 0;
-    status.textContent = `${label}: Der Würfelwurf konnte nicht an Dice+ gesendet werden: ${errorMessage(error)}`;
+    setStatus("rollSendFailed", { error: errorMessage(error), label });
     sheetRollDescription.textContent = description || label;
-    sheetRollDescription.title = status.textContent;
-    console.error("Dice+-Wurfanfrage fehlgeschlagen:", error);
+    setStatusTitle("rollSendFailed", { error: errorMessage(error), label });
+    console.error("Dice+ roll request failed:", error);
     return false;
   }
 }
@@ -232,15 +293,14 @@ async function rollTestDie() {
   if (!player || !dicePlusReady || pendingRolls.size > 0) return;
 
   rollButton.disabled = true;
-  result.textContent = "";
-  await sendRoll("1d12", "1d12-Testwurf");
+  clearResult();
+  await sendRoll("1d12", "1d12 test roll");
 }
 
 async function rollTrait({ trait, value, adjustment = "none", experienceEntries = [], duality = true, extraNotation = "", description = trait }) {
   if (!player || !dicePlusReady) {
-    const message = `${trait}: Dice+ ist nicht bereit. Öffne Settings und prüfe die Verbindung.`;
-    status.textContent = message;
-    sheetRollDescription.title = message;
+    const message = setStatus("dicePlusNotReady");
+    setStatusTitle("dicePlusNotReady");
     try {
       await OBR.notification.show(message, "WARNING");
     } finally {
@@ -249,10 +309,10 @@ async function rollTrait({ trait, value, adjustment = "none", experienceEntries 
     return;
   }
   if (pendingRolls.size > 0) {
-    status.textContent = "Bitte warte, bis der aktuelle Dice+-Wurf abgeschlossen ist.";
-    sheetRollDescription.title = status.textContent;
+    setStatus("waitForCurrentRoll");
+    setStatusTitle("waitForCurrentRoll");
     try {
-      await OBR.notification.show(status.textContent, "WARNING");
+      await OBR.notification.show(t("status.waitForCurrentRoll"), "WARNING");
     } finally {
       document.dispatchEvent(new CustomEvent("daggerheart:trait-roll-finished", { detail: { trait } }));
     }
@@ -262,8 +322,8 @@ async function rollTrait({ trait, value, adjustment = "none", experienceEntries 
   const modifier = Number(value);
   const experienceModifiers = experienceEntries.map((experience) => Number(experience.value));
   if (!Number.isSafeInteger(modifier) || experienceModifiers.some((experienceValue) => !Number.isSafeInteger(experienceValue))) {
-    status.textContent = `${trait}: Trait- oder Experience-Wert ist keine gültige Zahl.`;
-    sheetRollDescription.title = status.textContent;
+    setStatus("invalidRollValues", { trait });
+    setStatusTitle("invalidRollValues", { trait });
     document.dispatchEvent(new CustomEvent("daggerheart:trait-roll-finished", { detail: { trait } }));
     return;
   }
@@ -274,7 +334,7 @@ async function rollTrait({ trait, value, adjustment = "none", experienceEntries 
     const experienceNotation = experienceModifiers.map((experienceValue) => `${experienceValue >= 0 ? "+" : ""}${experienceValue}`).join("");
     const experienceNames = experienceEntries.map((experience) => experience.name).filter(Boolean);
     const rollLabel = experienceNames.length ? `${trait} · ${experienceNames.join(", ")}` : trait;
-    result.textContent = "";
+    clearResult();
     const baseNotation = duality ? `1d12{Hope}+1d12{Fear}+${modifier}${experienceNotation}${adjustmentNotation}` : `2d12+${modifier}${experienceNotation}${adjustmentNotation}`;
     const diceNotation = extraNotation ? `${baseNotation}+${extraNotation}` : baseNotation;
     const rollSent = await sendRoll(diceNotation, rollLabel, true, description, trait);
@@ -292,9 +352,8 @@ document.addEventListener("daggerheart:action-roll", (event) => {
   const { kind, trait, notation, label, duality = true, adjustment } = event.detail || {};
   traitRollQueue = traitRollQueue.then(async () => {
     if (!player || !dicePlusReady || pendingRolls.size > 0) {
-      const message = !dicePlusReady ? "Dice+ ist nicht bereit." : "Bitte warte, bis der aktuelle Wurf abgeschlossen ist.";
-      status.textContent = message;
-      sheetRollDescription.title = message;
+      const message = setStatus(!dicePlusReady ? "dicePlusNotReady" : "waitForCurrentRoll");
+      setStatusTitle(!dicePlusReady ? "dicePlusNotReady" : "waitForCurrentRoll");
       document.dispatchEvent(new CustomEvent("daggerheart:trait-roll-finished", { detail: { summary: message } }));
       return;
     }
@@ -322,13 +381,13 @@ document.addEventListener("daggerheart:action-roll", (event) => {
       diceNotation = `${input.value}${notation ? (/^[+-]/.test(notation) ? "" : "+") + notation : ""}`;
       rollTraitName = t(`trait.${trait}`);
     }
-    result.textContent = "";
+    clearResult();
     const sent = await sendRoll(diceNotation, label || (kind === "damage" ? "Damage" : kind === "reaction" ? "Reaction" : rollTraitName), true, label || diceNotation, rollTraitName);
-    if (!sent) console.warn("Aktionswurf konnte nicht gesendet werden:", status.textContent);
+    if (!sent) console.warn("Could not send action roll:", status.textContent);
   }).catch((error) => {
-    status.textContent = `Wurf fehlgeschlagen: ${errorMessage(error)}`;
-    sheetRollDescription.title = status.textContent;
-    console.error("Wurf fehlgeschlagen:", error);
+    setStatus("rollFailedWithError", { error: errorMessage(error) });
+    setStatusTitle("rollFailedWithError", { error: errorMessage(error) });
+    console.error("Roll failed:", error);
   });
 });
 
@@ -336,18 +395,17 @@ document.addEventListener("daggerheart:custom-roll", (event) => {
   const { notation, label } = event.detail || {};
   traitRollQueue = traitRollQueue.then(async () => {
     if (!player || !dicePlusReady || pendingRolls.size > 0) {
-      const message = !dicePlusReady ? "Dice+ ist nicht bereit." : "Bitte warte, bis der aktuelle Wurf abgeschlossen ist.";
-      status.textContent = message;
-      sheetRollDescription.title = message;
+      const message = setStatus(!dicePlusReady ? "dicePlusNotReady" : "waitForCurrentRoll");
+      setStatusTitle(!dicePlusReady ? "dicePlusNotReady" : "waitForCurrentRoll");
       document.dispatchEvent(new CustomEvent("daggerheart:trait-roll-finished", { detail: { summary: message } }));
       return;
     }
     const sent = await sendRoll(notation, label, true, label);
     if (!sent) document.dispatchEvent(new CustomEvent("daggerheart:trait-roll-finished", { detail: { summary: status.textContent } }));
   }).catch((error) => {
-    status.textContent = `Wurf fehlgeschlagen: ${errorMessage(error)}`;
+    setStatus("rollFailedWithError", { error: errorMessage(error) });
     document.dispatchEvent(new CustomEvent("daggerheart:trait-roll-finished", { detail: { summary: status.textContent } }));
-    console.error("Wurf fehlgeschlagen:", error);
+    console.error("Roll failed:", error);
   });
 });
 
@@ -361,9 +419,8 @@ document.addEventListener("daggerheart:damage-roll", (event) => {
   });
   traitRollQueue = traitRollQueue.then(async () => {
     if (!player || !dicePlusReady || pendingRolls.size > 0) {
-      const message = !dicePlusReady ? "Dice+ ist nicht bereit." : "Bitte warte, bis der aktuelle Wurf abgeschlossen ist.";
-      status.textContent = message;
-      sheetRollDescription.title = message;
+      const message = setStatus(!dicePlusReady ? "dicePlusNotReady" : "waitForCurrentRoll");
+      setStatusTitle(!dicePlusReady ? "dicePlusNotReady" : "waitForCurrentRoll");
       document.dispatchEvent(new CustomEvent("daggerheart:trait-roll-finished", { detail: { summary: message } }));
       return;
     }
@@ -372,28 +429,28 @@ document.addEventListener("daggerheart:damage-roll", (event) => {
       document.dispatchEvent(new CustomEvent("daggerheart:trait-roll-finished", { detail: { summary: status.textContent } }));
     }
   }).catch((error) => {
-    status.textContent = `Schadenswurf fehlgeschlagen: ${errorMessage(error)}`;
-    console.error("Schadenswurf fehlgeschlagen:", error);
+    setStatus("damageRollFailed", { error: errorMessage(error) });
+    console.error("Damage roll failed:", error);
   });
 });
 
 document.addEventListener("daggerheart:trait-roll", (event) => {
   traitRollQueue = traitRollQueue.then(() => rollTrait(event.detail)).catch((error) => {
-    status.textContent = `Trait-Wurf fehlgeschlagen: ${errorMessage(error)}`;
-    sheetRollDescription.title = status.textContent;
-    console.error("Trait-Wurf fehlgeschlagen:", error);
+    setStatus("traitRollFailed", { error: errorMessage(error) });
+    setStatusTitle("traitRollFailed", { error: errorMessage(error) });
+    console.error("Trait-Roll failed:", error);
   });
 });
 
 checkButton.addEventListener("click", updateDicePlusStatus);
 rollButton.addEventListener("click", rollTestDie);
 
-status.textContent = "Verbinde mit Owlbear Rodeo …";
-sheetRollDescription.title = "Dice+ wird verbunden …";
+setStatus("obrConnecting");
+setStatusTitle("dicePlusConnecting");
 
 OBR.onReady(async () => {
-  status.textContent = "OBR verbunden. Lese Spielerinformationen …";
-  sheetRollDescription.title = "OBR verbunden; Dice+ wird geprüft …";
+  setStatus("obrReadingPlayer");
+  setStatusTitle("dicePlusChecking");
   listenForRolls();
 
   try {
@@ -405,7 +462,7 @@ OBR.onReady(async () => {
     checkButton.disabled = false;
     await updateDicePlusStatus({ retryUntilReady: true });
   } catch (error) {
-    status.textContent = `OBR-Spielerdaten konnten nicht gelesen werden: ${errorMessage(error)}`;
-    console.error("OBR-Spielerdaten konnten nicht gelesen werden:", error);
+    setStatus("obrPlayerFailed", { error: errorMessage(error) });
+    console.error("Could not read OBR player information:", error);
   }
 });
