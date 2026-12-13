@@ -420,8 +420,8 @@ body:not(.edit-mode) .domain-card.collapsed .domain-card-header::after, body:not
 .tooltip-trigger:hover { border-color: var(--primary); color: var(--primary); }
 .tooltip-trigger:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; }
 .tooltip-trigger[aria-expanded="true"] { border-color: var(--primary); color: var(--primary); }
-.notes-panel { overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius); background: var(--paper); }
-.notes-toolbar { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 6px; padding: 8px; background: var(--paper); }
+.notes-panel { overflow: visible; border: 1px solid var(--border); border-radius: var(--radius); background: var(--paper); }
+.notes-toolbar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: nowrap; align-items: stretch; gap: 6px; padding: 8px; background: var(--paper); }
 .notes-toolbar button, .notes-toolbar select { box-sizing: border-box; display: flex; flex: 1 1 0; min-width: 0; height: 40px; align-items: center; justify-content: center; margin: 0; padding: 5px 9px; border: 1px solid var(--border); border-radius: 5px; background: var(--paper-raised); color: var(--text); font: inherit; line-height: 1; cursor: pointer; }
 .notes-toolbar #notes-heading-format { flex-grow: 3; appearance: none; text-align: center; }
 .notes-toolbar button:hover, .notes-toolbar select:hover { border-color: var(--primary); }
