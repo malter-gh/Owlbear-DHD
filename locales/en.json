@@ -386,6 +386,7 @@
     "clearExtensionStorage": "Clear all local storage for this extension? This action cannot be undone."
   },
   "status": {
+    "editMode": "You are in edit mode",
     "ready": "Ready.",
     "dicePlusConnecting": "Connecting to Dice+ in the room…",
     "dicePlusReady": "Dice+ is ready in this Owlbear Rodeo room.",

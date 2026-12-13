@@ -367,6 +367,7 @@
     "clearExtensionStorage": "Den gesamten lokalen Speicher dieser Extension löschen? Diese Aktion kann nicht rückgängig gemacht werden."
   },
   "status": {
+    "editMode": "Du bist im Editiermodus",
     "ready": "Bereit.",
     "dicePlusConnecting": "Verbinde mit Dice+ im Raum …",
     "dicePlusReady": "Dice+ ist in diesem Owlbear-Rodeo-Raum bereit.",

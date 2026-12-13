@@ -88,7 +88,7 @@ function setSheetStatusTone(outcome) {
   }
 
   root.dataset.rollOutcome = outcome;
-  if (outcome === "hope" || outcome === "fear") {
+  if (outcome === "hope" || outcome === "fear" || outcome === "critical") {
     document.getElementById("sidebar").dataset.rollOutcome = outcome;
   } else {
     delete document.getElementById("sidebar").dataset.rollOutcome;

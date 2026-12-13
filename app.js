@@ -144,11 +144,15 @@ function setFullExtensionOpen(open) {
 
 expandButton.addEventListener("click", () => setFullExtensionOpen(true));
 collapseButton.addEventListener("click", () => setFullExtensionOpen(false));
+function syncRollModeToggle(source, target) {
+  target.checked = source.checked;
+  saveSheet();
+}
 sidebarDualityToggle.addEventListener("change", () => {
-  dualityToggle.checked = sidebarDualityToggle.checked;
+  syncRollModeToggle(sidebarDualityToggle, dualityToggle);
 });
 dualityToggle.addEventListener("change", () => {
-  sidebarDualityToggle.checked = dualityToggle.checked;
+  syncRollModeToggle(dualityToggle, sidebarDualityToggle);
 });
 
 sidebarRollButton.addEventListener("click", () => {
@@ -2010,6 +2014,7 @@ document.querySelectorAll(".pips").forEach((container) => {
 });
 
 restoreSheet();
+sidebarDualityToggle.checked = dualityToggle.checked;
 syncSidebarTraits();
 syncSidebarHope();
 document.addEventListener("input", (event) => {
