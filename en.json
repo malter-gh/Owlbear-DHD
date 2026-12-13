@@ -396,6 +396,8 @@
     "dicePlusNotReady": "Dice+ is not ready. Open Settings and check the connection.",
     "waitForCurrentRoll": "Wait for the current Dice+ roll to finish.",
     "invalidRollValues": "The trait or experience value is not a valid number.",
+    "notEnoughHopeForExperiences": "Not enough Hope to use the selected experiences.",
+    "experiencesTraitRollOnly": "Experiences can only be used on a trait roll.",
     "resultReceived": "Result received",
     "resultValue": "Result: {value}",
     "rollSummaryWithLabel": "{label}: {summary}",

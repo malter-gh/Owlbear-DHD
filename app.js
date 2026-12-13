@@ -132,6 +132,7 @@ document.getElementById("sidebar-hope-count").addEventListener("change", (event)
     pip.setAttribute("aria-pressed", String(marked));
   });
   syncSidebarHope();
+  updateExperienceToggles();
   saveSheet();
 });
 
@@ -340,7 +341,6 @@ function bindCustomRollRow(row) {
           other.checked = false;
           other.dataset.adjustment = "none";
         });
-        document.querySelectorAll('.trait-toggle[aria-pressed="true"], .weapon-roll-toggle[aria-pressed="true"]').forEach((button) => button.setAttribute("aria-pressed", "false"));
         selector.setAttribute("aria-pressed", "true");
         selector.dataset.adjustment = "none";
       } else if (adjustment === "none") selector.dataset.adjustment = "bonus";
@@ -355,7 +355,6 @@ function bindCustomRollRow(row) {
       selector.dataset.adjustment = "none";
       if (!wasSelected) {
         customRolls.querySelectorAll('.custom-roll-select[aria-pressed="true"]').forEach((other) => { if (other !== selector) { other.setAttribute("aria-pressed", "false"); other.checked = false; other.dataset.adjustment = "none"; } });
-        document.querySelectorAll('.trait-toggle[aria-pressed="true"], .weapon-roll-toggle[aria-pressed="true"]').forEach((button) => button.setAttribute("aria-pressed", "false"));
       }
     }
     selector.checked = selector.getAttribute("aria-pressed") === "true";
@@ -447,12 +446,27 @@ function updateRollDescription() {
   });
 }
 
+function getAvailableHope() {
+  return document.querySelectorAll('.hope-pips .pip.on').length;
+}
+
+function syncAfterExperienceHopeSpend() {
+  syncSidebarHope();
+  saveSheet();
+  updateExperienceToggles();
+  updateRollDescription();
+}
+
 function updateExperienceToggles(isDiceMode = modeToggleButton.dataset.mode === "active") {
+  const availableHope = getAvailableHope();
+  const selectedCount = document.querySelectorAll('.experience-toggle[aria-pressed="true"]').length;
   document.querySelectorAll(".experience-toggle").forEach((toggle) => {
     const row = toggle.closest(".experience");
     const selected = toggle.getAttribute("aria-pressed") === "true";
     const name = row.querySelector('input[type="text"]').value.trim() || t("fields.experience");
-    toggle.disabled = !isDiceMode;
+    const blockedByHope = !selected && availableHope < selectedCount + 1;
+    toggle.disabled = !isDiceMode || blockedByHope;
+    toggle.classList.toggle("blocked-by-hope", isDiceMode && blockedByHope);
     toggle.classList.toggle("dicemode", isDiceMode);
     toggle.setAttribute("aria-label", t(selected ? "traits.experienceActive" : "traits.experiencePassive", { name }));
     toggle.title = t(selected ? "traits.experienceToggleDeactivate" : "traits.experienceToggleActivate", { name });
@@ -461,6 +475,7 @@ function updateExperienceToggles(isDiceMode = modeToggleButton.dataset.mode === 
 
 function updateModeToggle() {
   const isActive = modeToggleButton.dataset.mode === "active";
+  refreshInlineResourceActions();
   const modeKey = isActive ? "active" : "passive";
   modeToggleButton.setAttribute("aria-pressed", String(isActive));
   const mode = t(`mode.${modeKey}`);
@@ -487,9 +502,9 @@ function updateModeToggle() {
     }
   });
   const selectedWeaponTrait = document.querySelector('.weapon-trait .weapon-roll-toggle[aria-pressed="true"]');
-  const selectedExperience = document.querySelector('.experience-toggle[aria-pressed="true"]');
+  const selectedExperiences = document.querySelectorAll('.experience-toggle[aria-pressed="true"]').length;
   document.querySelectorAll(".weapon-dice .weapon-roll-toggle, .weapon-trait .weapon-roll-toggle").forEach((button) => {
-    button.disabled = !isActive || (Boolean(selectedExperience) && !button.matches('[aria-pressed="true"]'))
+    button.disabled = !isActive || (selectedExperiences > 0)
       || (Boolean(selectedWeaponTrait) && !button.matches('[aria-pressed="true"]'));
   });
   document.querySelectorAll('input[type="number"]').forEach((input) => {
@@ -583,11 +598,13 @@ function updateModeToggle() {
 
 modeToggleButton.addEventListener("click", () => {
   modeToggleButton.dataset.mode = modeToggleButton.dataset.mode === "active" ? "passive" : "active";
+  renderNotesForMode();
   document.body.classList.toggle("edit-mode", modeToggleButton.dataset.mode === "passive");
   addDomainCardCard.hidden = modeToggleButton.dataset.mode !== "passive";
   syncCharacterIdentity();
   updateModeToggle();
   updateCustomRollMode();
+  refreshInlineResourceActions();
   saveSheet();
 });
 
@@ -623,19 +640,147 @@ function domainLabel(value) {
   return key ? t(`domainCards.domains.${key}`) : value;
 }
 
-const actionTraitKeys = ["agility", "strength", "finesse", "instinct", "presence", "knowledge", "evasion"];
+const actionTraitKeys = ["agility", "strength", "finesse", "instinct", "presence", "knowledge"];
+const dicePoolStorageKey = roomStorageKey("daggerheart-dashboard-dice-pools-v1");
+function readDicePoolValues() {
+  try { return JSON.parse(localStorage.getItem(dicePoolStorageKey) || "{}"); }
+  catch { return {}; }
+}
+function dicePoolKey(label, sign, die, modifier) {
+  return `${label}:${sign}d${die}${modifier}`;
+}
+function updateDicePoolDisplay(pool) {
+  const count = Number(pool.dataset.count);
+  const notation = `${pool.dataset.sign}${count}d${pool.dataset.die}${pool.dataset.modifier}`;
+  const rollButton = pool.querySelector(".inline-dice-pool-notation");
+  rollButton.textContent = `${pool.dataset.sign}${count}${pool.dataset.label === "Pool" ? `d${pool.dataset.die}` : pool.dataset.label}`;
+  rollButton.dataset.actionRollNotation = notation;
+  rollButton.setAttribute("aria-label", `${pool.dataset.label}: roll ${notation}`);
+  pool.querySelector("[data-pool-change='-1']").disabled = count <= 1;
+  pool.dataset.notation = notation;
+  pool.querySelectorAll(".inline-dice-pool-control").forEach((control) => {
+    control.dataset.poolKey = dicePoolKey(pool.dataset.label, pool.dataset.sign, pool.dataset.die, pool.dataset.modifier);
+  });
+}
 function renderActionInline(container, text) {
   container.replaceChildren();
-  const pattern = /\[(trait|reaction|damage):([^\]|]+)(?:\|([^\]]*))?\]/g;
+  const pattern = /\[(token):(\d+):(\d+)(?:\|([^\]]*))?\]|\[(hope|stress):([+-]\d+)(?:\|([^\]]*))?\]|\[(pool):([+-]?\d*d\d+(?:[+-]\d+)?)(?:\|([^\]]*))?\]|\[(trait|reaction|damage|general):([^\]|]+)(?:\|([^\]]*))?\]/gi;
   let cursor = 0;
   let match;
   while ((match = pattern.exec(text))) {
     container.append(document.createTextNode(text.slice(cursor, match.index)));
-    const [rawTag, rawKind, rawValue, rawLabel] = match;
-    const kind = rawKind.toLowerCase();
+    const [rawTag, tokenKind, rawMaximum, rawCurrent, tokenLabel, resourceKind, resourceAmount, resourceLabel, poolKind, poolValue, poolLabel, actionKind, rawValue, rawLabel] = match;
+    if (poolKind) {
+      const poolMatch = poolValue.match(/^([+-]?)(\d*)d(\d+)((?:[+-]\d+)?)$/i);
+      if (!poolMatch || Number(poolMatch[2] || 1) < 1) {
+        container.append(document.createTextNode(rawTag));
+      } else if (modeToggleButton.dataset.mode !== "active") {
+        container.append(document.createTextNode(rawTag));
+      } else {
+        const pool = document.createElement("span");
+        pool.className = "inline-dice-pool";
+        pool.dataset.sign = poolMatch[1];
+        pool.dataset.count = poolMatch[2] || "1";
+        pool.dataset.die = poolMatch[3];
+        pool.dataset.modifier = poolMatch[4];
+        pool.dataset.label = poolLabel?.trim() || "Pool";
+        const storedCount = readDicePoolValues()[dicePoolKey(pool.dataset.label, pool.dataset.sign, pool.dataset.die, pool.dataset.modifier)];
+        if (Number.isInteger(storedCount) && storedCount >= 1) pool.dataset.count = String(storedCount);
+        pool.dataset.sourceTag = rawTag;
+        pool.dataset.sourceContainer = container.closest(".domain-card-content") ? "domain" : container.closest('[data-character-feature-description]') ? "sheet-feature" : container.closest(".character-feature-description") ? "class-feature" : "inline";
+        const decrease = document.createElement("button");
+        decrease.type = "button";
+        decrease.className = "inline-dice-pool-control";
+        decrease.textContent = "↤";
+        decrease.setAttribute("aria-label", `${pool.dataset.label}: decrease dice`);
+        decrease.dataset.poolChange = "-1";
+        const notation = document.createElement("button");
+        notation.type = "button";
+        notation.className = "inline-dice-pool-notation action-roll-tag";
+        notation.dataset.actionRollKind = "general";
+        notation.dataset.actionRollLabel = pool.dataset.label;
+        const increase = document.createElement("button");
+        increase.type = "button";
+        increase.className = "inline-dice-pool-control";
+        increase.textContent = "↦";
+        increase.setAttribute("aria-label", `${pool.dataset.label}: increase dice`);
+        increase.dataset.poolChange = "1";
+        pool.append(decrease, notation, increase);
+        updateDicePoolDisplay(pool);
+        container.append(pool);
+      }
+      cursor = match.index + rawTag.length;
+      continue;
+    }
+    if (resourceKind) {
+      const amount = Number(resourceAmount);
+      const label = resourceLabel?.trim();
+      if (!amount || Math.abs(amount) > 100) {
+        container.append(document.createTextNode(rawTag));
+      } else {
+        const action = document.createElement("button");
+        action.type = "button";
+        action.className = "inline-resource-action";
+        action.dataset.resource = resourceKind.toLowerCase();
+        action.dataset.amount = String(amount);
+        action.dataset.label = label || `${amount < 0 ? (resourceKind.toLowerCase() === "hope" ? "Spend" : "Clear") : (resourceKind.toLowerCase() === "hope" ? "Gain" : "Mark")} ${Math.abs(amount)} ${resourceKind}`;
+        action.dataset.sourceTag = rawTag;
+        action.textContent = action.dataset.label;
+        if (modeToggleButton.dataset.mode === "active") {
+          const track = document.querySelector(`.pips[data-track="${resourceKind.toLowerCase()}"]`);
+          const marked = track?.querySelectorAll(".pip.on").length || 0;
+          const maximum = track?.children.length || 0;
+          const available = resourceKind.toLowerCase() === "hope" ? marked : maximum - marked;
+          const resulting = marked + amount;
+          const valid = resulting >= 0 && resulting <= maximum;
+          action.textContent = `${action.dataset.label} (${available})`;
+          action.disabled = !valid;
+          action.setAttribute("aria-label", `${action.dataset.label} (${available})`);
+        } else {
+          action.hidden = true;
+        }
+        container.append(action);
+      }
+      cursor = match.index + rawTag.length;
+      continue;
+    }
+    if (tokenKind) {
+      const maximum = Number(rawMaximum);
+      const current = Number(rawCurrent);
+      if (maximum < 1 || maximum > 20 || current > maximum) {
+        container.append(document.createTextNode(rawTag));
+      } else {
+        const tracker = document.createElement("span");
+        tracker.className = "inline-token-tracker";
+        tracker.dataset.maximum = String(maximum);
+        tracker.dataset.current = String(current);
+        tracker.dataset.label = tokenLabel?.trim() || "Token";
+        tracker.dataset.tokenLabel = tokenLabel?.trim() || "";
+        tracker.dataset.sourceTag = rawTag;
+        tracker.setAttribute("role", "group");
+        tracker.setAttribute("aria-label", tracker.dataset.label);
+        const label = document.createElement("span");
+        label.className = "inline-token-label";
+        label.textContent = `${tracker.dataset.label}:`;
+        tracker.append(label);
+        for (let value = 1; value <= maximum; value += 1) {
+          const pip = document.createElement("button");
+          pip.type = "button";
+          pip.className = `inline-token-pip${value <= current ? " on" : ""}`;
+          pip.dataset.value = String(value);
+          pip.setAttribute("aria-label", `${tracker.dataset.label}: ${value}`);
+          pip.setAttribute("aria-pressed", String(value <= current));
+          tracker.append(pip);
+        }
+        container.append(tracker);
+      }
+      cursor = match.index + rawTag.length;
+      continue;
+    }
+    const kind = actionKind.toLowerCase();
     let trait = null;
     let notation = "";
-    if (kind === "damage") {
+    if (kind === "damage" || kind === "general") {
       notation = rawValue.trim();
     } else {
       const separator = rawValue.indexOf(":");
@@ -644,7 +789,7 @@ function renderActionInline(container, text) {
       notation = separator < 0 ? "" : rawValue.slice(separator + 1).trim();
     }
     const actionLabel = rawLabel?.trim() || `${trait ? t(`trait.${trait}`) : kind}: ${notation || "Roll"}`;
-    const valid = kind === "damage" ? Boolean(notation) : Boolean(trait);
+    const valid = kind === "damage" || kind === "general" ? Boolean(notation) : Boolean(trait);
     if (!valid) {
       container.append(document.createTextNode(rawTag));
     } else {
@@ -665,9 +810,12 @@ function renderActionInline(container, text) {
 }
 function renderActionText(container, text) {
   renderActionInline(container, text);
+  refreshInlineResourceActions();
 }
 function renderActionDescription(container, description) {
+  container.dataset.sourceDescription = String(description || "");
   container.replaceChildren();
+  container.dataset.sourceDescription = String(description || "");
   String(description || "").split(/\n\s*\n/).forEach((blockText) => {
     const lines = blockText.split("\n");
     const listLines = [];
@@ -703,19 +851,155 @@ function renderActionDescription(container, description) {
     flushText();
     flushList();
   });
+  refreshInlineResourceActions();
 }
 
-document.addEventListener("click", (event) => {
+function refreshInlineResourceActions() {
+  document.querySelectorAll(".inline-resource-action").forEach((action) => {
+    const isDiceMode = modeToggleButton.dataset.mode === "active";
+    action.hidden = !isDiceMode;
+    if (!isDiceMode) return;
+    const resource = action.dataset.resource;
+    const track = document.querySelector(`.pips[data-track="${resource}"]`);
+    const marked = track?.querySelectorAll(".pip.on").length || 0;
+    const maximum = track?.children.length || 0;
+    const available = resource === "hope" ? marked : maximum - marked;
+    const amount = Number(action.dataset.amount);
+    const resulting = marked + amount;
+    action.disabled = !track || resulting < 0 || resulting > maximum;
+    action.textContent = `${action.dataset.label} (${available})`;
+    action.setAttribute("aria-label", action.textContent);
+  });
+}
+
+document.addEventListener("click", (event) => { 
+  const pip = event.target.closest(".inline-token-pip");
+  if (pip) {
+    const tracker = pip.closest(".inline-token-tracker");
+    const value = Number(pip.dataset.value);
+    const current = Number(tracker.dataset.current);
+    const next = value === current && current === 1 ? 0 : value;
+    tracker.dataset.current = String(next);
+    tracker.querySelectorAll(".inline-token-pip").forEach((item) => {
+      const active = Number(item.dataset.value) <= next;
+      item.classList.toggle("on", active);
+      item.setAttribute("aria-pressed", String(active));
+    });
+    const card = tracker.closest(".domain-card");
+    if (card) {
+      const index = Array.from(domainCardList.children).indexOf(card);
+      if (domainCards[index]) {
+        const textarea = card.querySelector('[data-field="description"]');
+        const label = tracker.dataset.tokenLabel ? `|${tracker.dataset.tokenLabel}` : "";
+        const replacement = `[token:${tracker.dataset.maximum}:${next}${label}]`;
+        const source = domainCards[index].description;
+        domainCards[index].description = source.replace(tracker.dataset.sourceTag, replacement);
+        tracker.dataset.sourceTag = replacement;
+        if (textarea) textarea.value = domainCards[index].description;
+        saveDomainCards();
+      }
+    } else if (notesEditor.contains(tracker)) {
+      const previousTag = tracker.dataset.sourceTag;
+      const label = tracker.dataset.tokenLabel ? `|${tracker.dataset.tokenLabel}` : "";
+      const replacement = `[token:${tracker.dataset.maximum}:${next}${label}]`;
+      tracker.dataset.sourceTag = replacement;
+      notesSourceHtml = notesSourceHtml.replace(previousTag, replacement);
+      try { localStorage.setItem(notesStorageKey, notesSourceHtml); }
+      catch (error) { console.warn("Could not save room-specific notes.", error); }
+    }
+    return;
+  }
+  const poolControl = event.target.closest(".inline-dice-pool-control");
+  if (poolControl) {
+    const pool = poolControl.closest(".inline-dice-pool");
+    const next = Math.max(1, Number(pool.dataset.count) + Number(poolControl.dataset.poolChange));
+    pool.dataset.count = String(next);
+    updateDicePoolDisplay(pool);
+    const values = readDicePoolValues();
+    values[dicePoolKey(pool.dataset.label, pool.dataset.sign, pool.dataset.die, pool.dataset.modifier)] = next;
+    try { localStorage.setItem(dicePoolStorageKey, JSON.stringify(values)); }
+    catch (error) { console.warn("Could not save inline dice pool values.", error); }
+    const container = pool.closest(".domain-card-content, .character-feature-description");
+    if (pool.dataset.sourceContainer === "domain" && container) {
+      const card = container.closest(".domain-card");
+      const index = Array.from(domainCardList.children).indexOf(card);
+      if (domainCards[index]) {
+        const originalTag = pool.dataset.sourceTag;
+        const replacement = `[pool:${pool.dataset.sign}${next}d${pool.dataset.die}${pool.dataset.modifier}${pool.dataset.label === "Pool" ? "" : `|${pool.dataset.label}`}]`;
+        values[dicePoolKey(pool.dataset.label, pool.dataset.sign, pool.dataset.die, pool.dataset.modifier)] = next;
+        try { localStorage.setItem(dicePoolStorageKey, JSON.stringify(values)); } catch (error) { console.warn("Could not save inline dice pool values.", error); }
+        domainCards[index].description = domainCards[index].description.replace(originalTag, replacement);
+        card.querySelector('[data-field="description"]').value = domainCards[index].description;
+        pool.dataset.sourceTag = replacement;
+        saveDomainCards();
+      }
+    } else if (pool.dataset.sourceContainer === "class-feature" && container) {
+      const displayCard = container.closest(".character-feature-entry");
+      const index = Array.from(displayCard.parentElement.children).indexOf(displayCard);
+      const originalTag = pool.dataset.sourceTag;
+      const replacement = `[pool:${pool.dataset.sign}${next}d${pool.dataset.die}${pool.dataset.modifier}${pool.dataset.label === "Pool" ? "" : `|${pool.dataset.label}`}]`;
+      values[dicePoolKey(pool.dataset.label, pool.dataset.sign, pool.dataset.die, pool.dataset.modifier)] = next;
+      try { localStorage.setItem(dicePoolStorageKey, JSON.stringify(values)); } catch (error) { console.warn("Could not save inline dice pool values.", error); }
+      classFeatures[index].description = classFeatures[index].description.replace(originalTag, replacement);
+      pool.dataset.sourceTag = replacement;
+      saveClassFeatures();
+    } else if (pool.dataset.sourceContainer === "sheet-feature" && container) {
+      const card = container.closest("[data-character-feature-description]");
+      const field = card?.dataset.characterFeatureDescription;
+      const fieldKeyMap = { "ancestry-1": "ancestry-description-1", "ancestry-2": "ancestry-description-2", community: "community-description", hope: "hope-description", "transformation-1": "transformation-description-1", "transformation-2": "transformation-description-2", "sub-class-foundation": "sub-class-foundation-description", "sub-class-specialization": "sub-class-specialization-description", "sub-class-mastery": "sub-class-mastery-description" };
+      const key = fieldKeyMap[field];
+      const characterValues = JSON.parse(localStorage.getItem(featureStorageKey) || "{}");
+      if (key && typeof characterValues[key] === "string") {
+        const originalTag = pool.dataset.sourceTag;
+        const replacement = `[pool:${pool.dataset.sign}${next}d${pool.dataset.die}${pool.dataset.modifier}${pool.dataset.label === "Pool" ? "" : `|${pool.dataset.label}`}]`;
+        characterValues[key] = characterValues[key].replace(originalTag, replacement);
+        localStorage.setItem(featureStorageKey, JSON.stringify(characterValues));
+        pool.dataset.sourceTag = replacement;
+      }
+    } else if (notesEditor.contains(pool)) {
+      const originalTag = pool.dataset.sourceTag;
+      const replacement = `[pool:${pool.dataset.sign}${next}d${pool.dataset.die}${pool.dataset.modifier}${pool.dataset.label === "Pool" ? "" : `|${pool.dataset.label}`}]`;
+      notesSourceHtml = notesSourceHtml.replace(originalTag, replacement);
+      pool.dataset.sourceTag = replacement;
+      try { localStorage.setItem(notesStorageKey, notesSourceHtml); }
+      catch (error) { console.warn("Could not save room-specific notes.", error); }
+    }
+    return;
+  }
+  const resourceAction = event.target.closest(".inline-resource-action");
+  if (resourceAction && !resourceAction.disabled) {
+    const resource = resourceAction.dataset.resource;
+    const amount = Number(resourceAction.dataset.amount);
+    const track = document.querySelector(`.pips[data-track="${resource}"]`);
+    const marked = track.querySelectorAll(".pip.on").length;
+    const nextMarked = marked + amount;
+    Array.from(track.children).forEach((pip, index) => {
+      const active = index < nextMarked;
+      pip.classList.toggle("on", active);
+      pip.setAttribute("aria-pressed", String(active));
+    });
+    syncSidebarHope();
+    saveSheet();
+    refreshInlineResourceActions();
+    return;
+  }
   const button = event.target.closest(".action-roll-tag");
   if (!button) return;
   const kind = button.dataset.actionRollKind;
   const trait = button.dataset.actionRollTrait;
   let notation = button.dataset.actionRollNotation;
+  if (kind === "general") {
+    document.dispatchEvent(new CustomEvent("daggerheart:custom-roll", {
+      detail: { notation, label: button.dataset.actionRollLabel || button.textContent },
+    }));
+    return;
+  }
   if (kind === "damage") {
-    const match = notation.match(/^([0-9]*)d([0-9]+)(.*)$/i);
-    if (match && !match[1]) {
-      const proficiency = document.querySelectorAll(".proficiency-pips .pip.on").length;
-      notation = `${proficiency}d${match[2]}${match[3]}`;
+    const match = notation.match(/^(\d*)d(\d+)(.*)$/i);
+    const proficiency = document.querySelectorAll(".proficiency-pips .pip.on").length;
+    if (match && proficiency > 0) {
+      const diceCount = Number(match[1] || 1) * proficiency;
+      notation = `${diceCount}d${match[2]}${match[3]}`;
     }
   }
   document.dispatchEvent(new CustomEvent("daggerheart:action-roll", {
@@ -724,6 +1008,8 @@ document.addEventListener("click", (event) => {
 });
 
 const notesEditor = document.getElementById("notes-editor");
+let notesSourceHtml = "";
+let renderingNotes = false;
 const notesHeadingFormat = document.getElementById("notes-heading-format");
 const notesToolbar = document.querySelector(".notes-toolbar");
 let notesSelection = null;
@@ -779,7 +1065,11 @@ function sanitizeNotes(html) {
   const cleanNode = (node) => {
     for (const child of Array.from(node.children)) {
       cleanNode(child);
-      if (!allowedNoteTags.has(child.tagName)) child.replaceWith(...child.childNodes);
+      if (child.tagName === "DIV") {
+        const paragraph = document.createElement("p");
+        paragraph.append(...child.childNodes);
+        child.replaceWith(paragraph);
+      } else if (!allowedNoteTags.has(child.tagName)) child.replaceWith(...child.childNodes);
       else Array.from(child.attributes).forEach((attribute) => child.removeAttribute(attribute.name));
     }
   };
@@ -787,7 +1077,29 @@ function sanitizeNotes(html) {
   return documentFragment.body.innerHTML;
 }
 function loadNotes(html) {
-  notesEditor.innerHTML = sanitizeNotes(html);
+  notesSourceHtml = sanitizeNotes(html);
+  renderNotesForMode();
+}
+function renderNotesForMode() {
+  if (!notesEditor) return;
+  const safeHtml = sanitizeNotes(notesSourceHtml);
+  const fragment = new DOMParser().parseFromString(safeHtml, "text/html");
+  const isDiceMode = modeToggleButton.dataset.mode === "active";
+  const visit = (node) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      if (!isDiceMode || !/\[(?:token|hope|stress|trait|reaction|damage|general|pool):[^\]]+\]/i.test(node.textContent)) return;
+      const span = document.createElement("span");
+      renderActionInline(span, node.textContent);
+      node.replaceWith(...span.childNodes);
+      return;
+    }
+    Array.from(node.childNodes).forEach(visit);
+  };
+  visit(fragment.body);
+  renderingNotes = true;
+  notesEditor.replaceChildren(...fragment.body.childNodes);
+  renderingNotes = false;
+  refreshInlineResourceActions();
 }
 try {
   const savedNotes = localStorage.getItem(notesStorageKey);
@@ -795,10 +1107,21 @@ try {
 } catch (error) {
   console.warn("Could not read room-specific notes.", error);
 }
+function serializeNotesEditor() {
+  const copy = notesEditor.cloneNode(true);
+  copy.querySelectorAll(".inline-token-tracker, .inline-resource-action, .inline-dice-pool").forEach((element) => {
+    element.replaceWith(document.createTextNode(element.dataset.sourceTag || element.textContent));
+  });
+  copy.querySelectorAll(".action-roll-tag").forEach((element) => {
+    element.replaceWith(document.createTextNode(element.title || element.textContent));
+  });
+  return sanitizeNotes(copy.innerHTML);
+}
 notesEditor.addEventListener("input", () => {
   try {
-    const safeNotes = sanitizeNotes(notesEditor.innerHTML);
-    localStorage.setItem(notesStorageKey, safeNotes);
+    if (renderingNotes) return;
+    notesSourceHtml = serializeNotesEditor();
+    localStorage.setItem(notesStorageKey, notesSourceHtml);
   } catch (error) {
     console.warn("Could not save room-specific notes.", error);
   }
@@ -1379,7 +1702,7 @@ function getSheetData() {
       adjustment: row.querySelector(".custom-roll-select").dataset.adjustment || "none",
     })),
     mode: modeToggleButton.dataset.mode,
-    notes: sanitizeNotes(notesEditor.innerHTML),
+    notes: serializeNotesEditor(),
   };
 }
 
@@ -1508,9 +1831,10 @@ function restoreSheet(data = null) {
       toggle.setAttribute("data-roll-adjustment", "none");
     });
     modeToggleButton.dataset.mode = saved.mode === "passive" ? "passive" : "active";
+    document.body.classList.toggle("edit-mode", modeToggleButton.dataset.mode === "passive");
+    renderNotesForMode();
     updateModeToggle();
     updateCustomRollMode();
-    document.body.classList.toggle("edit-mode", modeToggleButton.dataset.mode === "passive");
     addDomainCardCard.hidden = modeToggleButton.dataset.mode !== "passive";
 
     if (Array.isArray(saved.tracks)) {
@@ -1580,33 +1904,34 @@ traitRollButton?.addEventListener("click", () => {
     return;
   }
   const trait = getSelectedTrait();
-  if (extraNotation && !trait) {
+  const selectedCustomRoll = customRolls.querySelector('.custom-roll-select[aria-pressed="true"]')?.closest(".custom-roll-row");
+  if (extraNotation && !trait && !selectedCustomRoll) {
     const notation = extraNotation;
     clearExtraNotationAfterRoll = true;
     document.dispatchEvent(new CustomEvent("daggerheart:custom-roll", { detail: { notation, label: notation } }));
     return;
   }
   if (!trait) {
-    const selectedCustomRoll = customRolls.querySelector('.custom-roll-select[aria-pressed="true"]')?.closest(".custom-roll-row");
     if (selectedCustomRoll) {
       const notation = selectedCustomRoll.querySelector('[data-field="notation"]').value.trim();
       const match = notation.match(/^\[(trait|damage|reaction|general):([^\]]+)\]$/i);
       if (!match) { sheetRollDescription.textContent = "Invalid custom roll syntax."; return; }
       const kind = match[1].toLowerCase();
-      const value = match[2].trim();
-      const label = selectedCustomRoll.querySelector('[data-field="title"]').value.trim() || value;
-      if (kind === "general") {
-        document.dispatchEvent(new CustomEvent("daggerheart:custom-roll", { detail: { notation: value, label } }));
+      const [rollValue, inlineLabel] = match[2].trim().split("|", 2);
+      const label = inlineLabel?.trim() || selectedCustomRoll.querySelector('[data-field="title"]').value.trim() || rollValue;
+      if (kind === "general" || kind === "damage") {
+        document.dispatchEvent(new CustomEvent("daggerheart:custom-roll", { detail: { notation: rollValue.trim(), label } }));
       } else if (kind === "trait") {
-        const [traitAndNotation, inlineLabel] = value.split("|", 2);
+        const traitAndNotation = rollValue.trim();
         const separator = traitAndNotation.indexOf(":");
         const traitValue = (separator < 0 ? traitAndNotation : traitAndNotation.slice(0, separator)).trim();
         const traitKey = actionTraitKeys.find((key) => key === traitValue.toLowerCase() || t(`trait.${key}`).toLowerCase() === traitValue.toLowerCase());
         if (!traitKey) { sheetRollDescription.textContent = "Invalid trait in custom roll."; return; }
         const toggle = document.querySelector(`.trait h3[data-i18n="trait.${traitKey}"]`)?.closest(".trait")?.querySelector(".trait-toggle");
         const adjustment = selectedCustomRoll.querySelector(".custom-roll-select").dataset.adjustment || "none";
-        document.dispatchEvent(new CustomEvent("daggerheart:action-roll", { detail: { kind, trait: traitKey, notation: separator < 0 ? "" : traitAndNotation.slice(separator + 1).trim(), label: inlineLabel?.trim() || label, adjustment, duality: dualityToggle.checked } }));
+        document.dispatchEvent(new CustomEvent("daggerheart:action-roll", { detail: { kind, trait: traitKey, notation: separator < 0 ? "" : traitAndNotation.slice(separator + 1).trim(), label, adjustment, duality: dualityToggle.checked } }));
       } else {
+        const value = rollValue.trim();
         const separator = value.indexOf(":");
         const traitValue = kind === "damage" ? "" : separator < 0 ? value : value.slice(0, separator).trim();
         const diceValue = kind === "damage" ? value : separator < 0 ? "" : value.slice(separator + 1).trim();
@@ -1621,6 +1946,21 @@ traitRollButton?.addEventListener("click", () => {
     }
     return;
   }
+  let combinedCustomNotation = "";
+  let combinedCustomLabel = "";
+  if (selectedCustomRoll) {
+    const notation = selectedCustomRoll.querySelector('[data-field="notation"]').value.trim();
+    const match = notation.match(/^\[(trait|damage|reaction|general):([^\]]+)\]$/i);
+    if (!match) { sheetRollDescription.textContent = "Invalid custom roll syntax."; return; }
+    const kind = match[1].toLowerCase();
+    const [value, inlineLabel] = match[2].trim().split("|", 2);
+    if (kind !== "general" && kind !== "damage") {
+      sheetRollDescription.textContent = "Only general or damage custom rolls can be combined with a selected trait.";
+      return;
+    }
+    combinedCustomNotation = value.trim();
+    combinedCustomLabel = inlineLabel?.trim() || selectedCustomRoll.querySelector('[data-field="title"]').value.trim();
+  }
   const traitKey = trait.querySelector("h3").dataset.i18n?.replace("trait.", "") || "evasion";
   const traitName = t(`trait.${traitKey}`);
   const adjustment = trait.querySelector(".trait-toggle").getAttribute("data-roll-adjustment") || "none";
@@ -1630,12 +1970,21 @@ traitRollButton?.addEventListener("click", () => {
     name: row.querySelector('input[type="text"]').value.trim() || t("fields.experience"),
     value: row.querySelector('input[type="number"]').value || "0",
   }));
+  if (experienceEntries.length > getAvailableHope()) {
+    sheetRollDescription.textContent = t("status.notEnoughHopeForExperiences");
+    return;
+  }
+  if (experienceEntries.length && selectedCustomRoll) {
+    sheetRollDescription.textContent = t("status.experiencesTraitRollOnly");
+    return;
+  }
   lastRollSummary = "";
   const rollDescription = [
     t("traits.selectWithValue", { name: traitName, value: trait.querySelector('.trait-value input[type="number"]').value }),
     adjustment === "bonus" ? t("traits.advantage") : adjustment === "penalty" ? t("traits.disadvantage") : "",
     ...experienceEntries.map((experience) => t("traits.experienceBonus", experience)),
     extraNotation ? `+ ${extraNotation}` : "",
+    combinedCustomLabel || (combinedCustomNotation ? `+ ${combinedCustomNotation}` : ""),
   ].filter(Boolean).join(" ");
   traitRollButton.disabled = true;
   if (extraNotation) clearExtraNotationAfterRoll = true;
@@ -1647,8 +1996,9 @@ traitRollButton?.addEventListener("click", () => {
       value: trait.querySelector('.trait-value input[type="number"]').value,
       adjustment,
       experienceEntries,
+      hopeCost: experienceEntries.length,
       duality: dualityToggle.checked,
-      extraNotation,
+      extraNotation: `${extraNotation}${extraNotation && combinedCustomNotation && !/^[+-]/.test(combinedCustomNotation) ? "+" : ""}${combinedCustomNotation}`,
       description: rollDescription,
     },
   }));
@@ -1783,6 +2133,10 @@ function clearSelectedExperience() {
   saveSheet();
 }
 
+document.addEventListener("daggerheart:experience-hope-spent", () => {
+  syncAfterExperienceHopeSpend();
+});
+
 document.addEventListener("daggerheart:trait-roll-finished", (event) => {
   if (event.detail?.summary) {
     lastRollSummary = event.detail.summary;
@@ -1799,6 +2153,7 @@ document.addEventListener("click", (event) => {
   const experienceToggle = event.target.closest(".experience-toggle");
   if (experienceToggle && !experienceToggle.disabled) {
     const isSelected = experienceToggle.getAttribute("aria-pressed") === "true";
+    if (!isSelected && getAvailableHope() < 1) return;
     experienceToggle.setAttribute("aria-pressed", String(!isSelected));
     if (!isSelected) {
       document.querySelectorAll(".weapon-dice .weapon-roll-toggle").forEach((button) => {
@@ -1896,6 +2251,7 @@ document.addEventListener("click", (event) => {
         selectedToggle.setAttribute("aria-pressed", "false");
         selectedToggle.setAttribute("data-roll-adjustment", "none");
       });
+      document.querySelectorAll(".weapon-dice .weapon-roll-toggle").forEach((button) => button.setAttribute("aria-pressed", "false"));
       traitToggle.setAttribute("aria-pressed", "true");
       adjustment = "none";
     } else if (adjustment === "none") {
@@ -1989,7 +2345,9 @@ function renderTrack(container, count) {
         trackPip.setAttribute("aria-pressed", String(isMarked));
       });
       syncSidebarHope();
+      updateExperienceToggles();
       saveSheet();
+      refreshInlineResourceActions();
     });
     container.appendChild(pip);
   }
@@ -2019,6 +2377,8 @@ syncSidebarTraits();
 syncSidebarHope();
 document.addEventListener("input", (event) => {
   if (event.target.matches("[data-character-field]")) return;
+  if (event.target.matches('[data-track-size="hope"]')) updateExperienceToggles();
+  refreshInlineResourceActions();
   if (event.target.matches('#experiences input[type="text"]')) updateExperienceToggles();
   if (event.target.matches('.trait-value input[type="number"], .evasion-trait input[type="number"]')) syncSidebarTraits();
   saveSheet();
@@ -2104,6 +2464,9 @@ document.getElementById("export-json").addEventListener("click", () => {
   let url;
   try {
     const sheetData = getSheetData();
+    const characterName = document.querySelector('[data-character-field="name"]')?.value.trim() || "Character";
+    const safeCharacterName = characterName.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "-").replace(/\s+/g, "-");
+    const timestamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
     const data = JSON.stringify({
       version: 1,
       sheet: sheetData,
@@ -2115,7 +2478,7 @@ document.getElementById("export-json").addEventListener("click", () => {
     url = URL.createObjectURL(new Blob([data], { type: "application/json" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = "daggerheart-dashboard.json";
+    link.download = `DHD-${safeCharacterName}-${timestamp}.json`;
     link.click();
     status.textContent = t("errors.jsonExportSuccess");
   } catch (error) {

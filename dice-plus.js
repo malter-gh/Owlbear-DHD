@@ -21,6 +21,22 @@ function errorMessage(error) {
   return error instanceof Error ? error.message : String(error);
 }
 
+function getAvailableHope() {
+  return document.querySelectorAll('.hope-pips .pip.on').length;
+}
+
+function markHopeSpent(count) {
+  if (!count) return;
+  const track = document.querySelector(".hope-pips");
+  const remaining = Math.max(0, getAvailableHope() - count);
+  Array.from(track?.children || []).forEach((pip, index) => {
+    const marked = index < remaining;
+    pip.classList.toggle("on", marked);
+    pip.setAttribute("aria-pressed", String(marked));
+  });
+  document.dispatchEvent(new CustomEvent("daggerheart:experience-hope-spent", { detail: { count } }));
+}
+
 let currentStatusMessage = null;
 let currentStatusTitle = null;
 let currentResultMessage = null;
@@ -179,6 +195,7 @@ function listenForRolls() {
       outcome: getDualityOutcome(roll.result),
     });
     setSheetStatusTone(outcome.includes("HOPE") ? "hope" : outcome.includes("FEAR") ? "fear" : outcome.includes("CRITICAL") ? "critical" : "neutral");
+    if (roll.result?.totalValue != null && pending.hopeCost > 0) markHopeSpent(pending.hopeCost);
     document.dispatchEvent(new CustomEvent("daggerheart:trait-roll-finished", {
       detail: { trait: pending.trait, summary: rollSummary },
     }));
@@ -249,7 +266,7 @@ async function updateDicePlusStatus({ retryUntilReady = false } = {}) {
   }
 }
 
-async function sendRoll(diceNotation, label, showResults = false, description = label, trait = null, damageSummary = null) {
+async function sendRoll(diceNotation, label, showResults = false, description = label, trait = null, damageSummary = null, hopeCost = 0) {
   if (!player || !dicePlusReady) return false;
 
   rollButton.disabled = true;
@@ -262,7 +279,7 @@ async function sendRoll(diceNotation, label, showResults = false, description = 
     sheetRollDescription.textContent = pending.description || pending.label || "";
     setStatusTitle(pending.label ? "rollTimedOut" : "rollTimedOutFallback", { label: pending.label || "" });
   }, 30000);
-  pendingRolls.set(rollId, { timeoutId, label, description: description || label, trait, damageSummary });
+  pendingRolls.set(rollId, { timeoutId, label, description: description || label, trait, damageSummary, hopeCost });
   setStatus("rollInProgress", { label });
 
   try {
@@ -297,7 +314,7 @@ async function rollTestDie() {
   await sendRoll("1d12", "1d12 test roll");
 }
 
-async function rollTrait({ trait, value, adjustment = "none", experienceEntries = [], duality = true, extraNotation = "", description = trait }) {
+async function rollTrait({ trait, value, adjustment = "none", experienceEntries = [], hopeCost = experienceEntries.length, duality = true, extraNotation = "", description = trait }) {
   if (!player || !dicePlusReady) {
     const message = setStatus("dicePlusNotReady");
     setStatusTitle("dicePlusNotReady");
@@ -306,6 +323,12 @@ async function rollTrait({ trait, value, adjustment = "none", experienceEntries 
     } finally {
       document.dispatchEvent(new CustomEvent("daggerheart:trait-roll-finished", { detail: { trait } }));
     }
+    return;
+  }
+  if (hopeCost > getAvailableHope()) {
+    setStatus("notEnoughHopeForExperiences");
+    setStatusTitle("notEnoughHopeForExperiences");
+    document.dispatchEvent(new CustomEvent("daggerheart:trait-roll-finished", { detail: { trait } }));
     return;
   }
   if (pendingRolls.size > 0) {
@@ -337,7 +360,13 @@ async function rollTrait({ trait, value, adjustment = "none", experienceEntries 
     clearResult();
     const baseNotation = duality ? `1d12{Hope}+1d12{Fear}+${modifier}${experienceNotation}${adjustmentNotation}` : `2d12+${modifier}${experienceNotation}${adjustmentNotation}`;
     const diceNotation = extraNotation ? `${baseNotation}+${extraNotation}` : baseNotation;
-    const rollSent = await sendRoll(diceNotation, rollLabel, true, description, trait);
+    if (hopeCost > getAvailableHope()) {
+      setStatus("notEnoughHopeForExperiences");
+      setStatusTitle("notEnoughHopeForExperiences");
+      document.dispatchEvent(new CustomEvent("daggerheart:trait-roll-finished", { detail: { trait } }));
+      return;
+    }
+    const rollSent = await sendRoll(diceNotation, rollLabel, true, description, trait, null, hopeCost);
     if (!rollSent) {
       document.dispatchEvent(new CustomEvent("daggerheart:trait-roll-finished", {
         detail: { trait, summary: status.textContent },
@@ -378,7 +407,8 @@ document.addEventListener("daggerheart:action-roll", (event) => {
       const traitBlock = document.querySelector(`.trait h3[data-i18n="trait.${trait}"]`)?.closest(".trait");
       const input = traitBlock?.querySelector('input[type="number"]');
       if (!input) throw new Error(`Trait value not found: ${trait}`);
-      diceNotation = `${input.value}${notation ? (/^[+-]/.test(notation) ? "" : "+") + notation : ""}`;
+      const traitValue = Number(input.value);
+      diceNotation = `2d12${traitValue >= 0 ? "+" : ""}${traitValue}${notation ? (/^[+-]/.test(notation) ? "" : "+") + notation : ""}`;
       rollTraitName = t(`trait.${trait}`);
     }
     clearResult();

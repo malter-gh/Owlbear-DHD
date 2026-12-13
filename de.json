@@ -377,6 +377,8 @@
     "dicePlusNotReady": "Dice+ ist nicht bereit. Öffne die Einstellungen und prüfe die Verbindung.",
     "waitForCurrentRoll": "Warte, bis der aktuelle Dice+-Wurf abgeschlossen ist.",
     "invalidRollValues": "Trait- oder Experience-Wert ist keine gültige Zahl.",
+    "notEnoughHopeForExperiences": "Nicht genug Hope für die ausgewählten Experiences.",
+    "experiencesTraitRollOnly": "Experiences können nur bei Trait-Würfen verwendet werden.",
     "resultReceived": "Ergebnis empfangen",
     "resultValue": "Ergebnis: {value}",
     "rollSummaryWithLabel": "{label}: {summary}",
