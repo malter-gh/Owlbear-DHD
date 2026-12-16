@@ -43,7 +43,7 @@ html, body {
   overflow: hidden;
   background: var(--bg);
   color: var(--text);
-  font-family: "Overpass", "Helvetica", "Arial", sans-serif;
+  font-family: "Manrope", "Helvetica", "Arial", sans-serif;
   font-size: 14px;
 }
 
