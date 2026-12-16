@@ -1,0 +1,212 @@
+{
+  "version": 1,
+  "sheet": {
+    "version": 1,
+    "fields": {
+      "character-image-input": { "value": "" },
+      "trait-agility": {
+        "value": "0"
+      },
+      "trait-strength": {
+        "value": "0"
+      },
+      "trait-finesse": {
+        "value": "0"
+      },
+      "trait-instinct": {
+        "value": "0"
+      },
+      "trait-presence": {
+        "value": "0"
+      },
+      "trait-knowledge": {
+        "value": "0"
+      },
+      "trait-evasion": {
+        "value": "12"
+      },
+      "threshold-minor": {
+        "value": "0"
+      },
+      "threshold-major": {
+        "value": "0"
+      },
+      "track-hope-size": {
+        "value": "6"
+      },
+      "track-armor-size": {
+        "value": "6"
+      },
+      "track-hp-size": {
+        "value": "6"
+      },
+      "track-stress-size": {
+        "value": "6"
+      },
+      "roll-duality-toggle": {
+        "checked": true
+      },
+      "character-image-input": {
+        "value": ""
+      }
+    },
+    "character": {
+      "name": "",
+      "pronouns": "",
+      "ancestry-1": "",
+      "ancestry-2": "",
+      "community": "",
+      "transformation": "",
+      "class": "",
+      "sub-class": "",
+      "spellcast-trait": ""
+    },
+    "equipmentFields": {
+      "primary-name": "",
+      "primary-trait": "",
+      "primary-range": "",
+      "primary-feature": "",
+      "primary-damage-dice": "",
+      "primary-damage-type": "",
+      "secondary-name": "",
+      "secondary-trait": "",
+      "secondary-range": "",
+      "secondary-feature": "",
+      "secondary-damage-dice": "",
+      "secondary-damage-type": "",
+      "armor-name": "",
+      "armor-base-score": "",
+      "armor-major-threshold": "",
+      "armor-severe-threshold": "",
+      "armor-feature": ""
+    },
+    "weaponSlots": [
+      {
+        "primary-name": "",
+        "primary-trait": "",
+        "primary-range": "",
+        "primary-feature": "",
+        "primary-damage-dice": "",
+        "primary-damage-type": "",
+        "secondary-name": "",
+        "secondary-trait": "",
+        "secondary-range": "",
+        "secondary-feature": "",
+        "secondary-damage-dice": "",
+        "secondary-damage-type": ""
+      }
+    ],
+    "armorSlots": [
+      {
+        "armor-name": "",
+        "armor-base-score": "",
+        "armor-major-threshold": "",
+        "armor-severe-threshold": "",
+        "armor-feature": ""
+      }
+    ],
+    "tracks": [
+      {
+        "id": "hope",
+        "marked": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "id": "armor",
+        "marked": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "id": "hp",
+        "marked": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "id": "stress",
+        "marked": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "id": "weapon-proficiency",
+        "marked": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      }
+    ],
+    "traits": [
+      {
+        "id": "agility"
+      },
+      {
+        "id": "strength"
+      },
+      {
+        "id": "finesse"
+      },
+      {
+        "id": "instinct"
+      },
+      {
+        "id": "presence"
+      },
+      {
+        "id": "knowledge"
+      }
+    ],
+    "experienceRows": [],
+    "customRollRows": [],
+    "mode": "passive",
+    "notes": ""
+  },
+  "domainCards": [],
+  "characterFeatures": {
+    "ancestry-title-1": "",
+    "ancestry-description-1": "",
+    "ancestry-title-2": "",
+    "ancestry-description-2": "",
+    "community-title": "",
+    "community-description": "",
+    "hope-title": "",
+    "hope-description": "",
+    "transformation-title-1": "",
+    "transformation-description-1": "",
+    "transformation-title-2": "",
+    "transformation-description-2": "",
+    "sub-class-foundation-title": "",
+    "sub-class-foundation-description": "",
+    "sub-class-specialization-title": "",
+    "sub-class-specialization-description": "",
+    "sub-class-mastery-title": "",
+    "sub-class-mastery-description": ""
+  },
+  "classFeatures": []
+}
