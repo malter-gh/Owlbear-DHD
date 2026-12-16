@@ -44,7 +44,7 @@ html, body {
   background: var(--bg);
   color: var(--text);
   font-family: "Manrope", "Helvetica", "Arial", sans-serif;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 body {
@@ -55,7 +55,7 @@ body {
   background-image: none;
 }
 #full-extension { display: none; }
-.sidebar { position: relative; isolation: isolate; display: flex; width: 84px; height: 100%; max-height: 100%; min-height: 0; flex: 0 0 auto; flex-direction: column; align-items: center; gap: 12px; padding: 8px 10px; overflow-y: auto; background: var(--paper); }
+.sidebar { position: relative; isolation: isolate; display: flex; width: 84px; height: 100%; max-height: 100%; min-height: 0; flex: 0 0 auto; flex-direction: column; align-items: center; gap: clamp(4px, 1.3vh, 12px); padding: 8px 10px; overflow-y: auto; background: var(--paper); }
 .sidebar::before { position: absolute; z-index: -1; inset: 0; background: var(--sidebar-outcome-background); content: ""; opacity: 1; pointer-events: none; transition: opacity 8s ease; }
 .sidebar[data-roll-outcome="hope"] { --sidebar-outcome-background: linear-gradient(to bottom, var(--paper) 0%, #ff5500 calc(100% - 30px), var(--paper) calc(100% - 30px)); }
 .sidebar[data-roll-outcome="fear"] { --sidebar-outcome-background: linear-gradient(to bottom, var(--paper) 0%, #ff00ff calc(100% - 30px), var(--paper) calc(100% - 30px)); }
