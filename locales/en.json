@@ -4,7 +4,18 @@
     "stats": "Traits, Stats 'n' Rolls",
     "equipment": "Equipment",
     "domain": "Domain Cards",
-    "notes": "Notes"
+    "notes": "Notes",
+    "gmDashboard": "GM Overview"
+  },
+  "gmDashboard": {
+    "title": "Connected Player Characters",
+    "loading": "Loading connected players…",
+    "player": "Player",
+    "character": "Character",
+    "hp": "HP",
+    "waiting": "Waiting for character data…",
+    "empty": "No players connected.",
+    "error": "Could not load player data."
   },
   "mode": {
     "active": "Dice mode",
@@ -313,7 +324,7 @@
   "info": {
     "exportImport": "Export the saved field entries or import a previously exported JSON file.",
     "backupImageExcluded": "Character images are not included in backups.",
-    "legalNotices": "Daggerheart Dashboard is an independent community extension for Owlbear Rodeo and is not affiliated with or endorsed by Owlbear Rodeo, Darrington Press, or Dice+. Owlbear Rodeo, Daggerheart, and Dice+ are the property of their respective rights holders. Character data and preferences are stored locally; room and player information are used for the Dice+ integration.",
+    "legalNotices": "Daggerheart Dashboard is an independent community extension for Owlbear Rodeo and is not affiliated with or endorsed by Owlbear Rodeo, Darrington Press, or Dice+. Owlbear Rodeo, Daggerheart, and Dice+ are the property of their respective rights holders. Character data and preferences are stored locally. The character name and marked/maximum Hope, Armor, HP, and Stress slots are automatically shared in Owlbear Rodeo player metadata for the GM to view. This metadata may also be read by other extensions in the room. Room and player information are also used for the Dice+ integration.",
     "legalLinksLabel": "Links:",
     "languagePreference": "The language follows your browser setting by default. You can choose a language manually here."
   },

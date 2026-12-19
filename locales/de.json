@@ -4,7 +4,18 @@
     "stats": "Werte & Eigenschaften",
     "equipment": "Ausrüstung",
     "domain": "Domänenkarten",
-    "notes": "Aufzeichnungen"
+    "notes": "Aufzeichnungen",
+    "gmDashboard": "GM-Übersicht"
+  },
+  "gmDashboard": {
+    "title": "Charaktere der verbundenen Spieler",
+    "loading": "Verbundene Spieler werden geladen …",
+    "player": "Spieler",
+    "character": "Charakter",
+    "hp": "TP",
+    "waiting": "Warte auf Charakterdaten …",
+    "empty": "Keine Spieler verbunden.",
+    "error": "Spielerdaten konnten nicht geladen werden."
   },
   "mode": {
     "active": "Würfelmodus",
@@ -313,7 +324,7 @@
   "info": {
     "exportImport": "Exportiere gespeicherte Felder oder importiere eine zuvor exportierte JSON-Datei.",
     "backupImageExcluded": "Charakterbilder sind nicht in Backups enthalten.",
-    "legalNotices": "Daggerheart Dashboard ist eine unabhängige Community-Erweiterung für Owlbear Rodeo und wird weder von Owlbear Rodeo noch von Darrington Press oder Dice+ unterstützt oder autorisiert. Owlbear Rodeo, Daggerheart und Dice+ sind Eigentum ihrer jeweiligen Rechteinhaber. Charakterdaten und Einstellungen werden lokal gespeichert; Raum- und Spielerinformationen werden für die Dice+-Integration verwendet.",
+    "legalNotices": "Daggerheart Dashboard ist eine unabhängige Community-Erweiterung für Owlbear Rodeo und wird weder von Owlbear Rodeo noch von Darrington Press oder Dice+ unterstützt oder autorisiert. Owlbear Rodeo, Daggerheart und Dice+ sind Eigentum ihrer jeweiligen Rechteinhaber. Charakterdaten und Einstellungen werden lokal gespeichert. Charaktername sowie markierte und maximale Hope-, Rüstungs-, TP- und Stressfelder werden automatisch in den Owlbear-Rodeo-Spielermetadaten geteilt, damit der GM sie anzeigen kann. Diese Metadaten können auch von anderen Erweiterungen im Raum gelesen werden. Raum- und Spielerinformationen werden außerdem für die Dice+-Integration verwendet.",
     "legalLinksLabel": "Links:",
     "languagePreference": "Die Sprache richtet sich standardmäßig nach der Browsersprache. Hier kannst du sie manuell auswählen."
   },

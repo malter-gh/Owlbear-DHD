@@ -19,7 +19,7 @@
         <div class="sidebar-trait sidebar-hope">
           <div class="sidebar-resource-cycle"><span id="sidebar-resource-label" data-i18n="labels.hope">Hope</span></div>
           <div class="sidebar-trait-value">
-            <input id="sidebar-hope-count" type="number" min="0" max="6" step="1" value="0" aria-label="Current Hope" data-i18n-aria-label="labels.hope">
+            <input id="sidebar-hope-count" type="number" min="0" max="12" step="1" value="0" aria-label="Current Hope" data-i18n-aria-label="labels.hope">
             <button type="button" id="sidebar-resource-next" class="sidebar-resource-next" aria-label="Change displayed track" title="Change displayed track" data-i18n-aria-label="buttons.changeDisplayedTrack" data-i18n-title="buttons.changeDisplayedTrack">↻</button>
           </div>
         </div>
@@ -41,6 +41,7 @@
         <button class="tab" id="equipment-tab" role="tab" aria-controls="equipment" aria-selected="false" data-tab="equipment" data-i18n="tabs.equipment">Weapons &amp; Armor</button>
         <button class="tab" id="domain-tab" role="tab" aria-controls="domain" aria-selected="false" data-tab="domain" data-i18n="tabs.domain">Domain Cards</button>
         <button class="tab" id="notes-tab" role="tab" aria-controls="notes" aria-selected="false" data-tab="notes" data-i18n="tabs.notes">Notes</button>
+        <button class="tab" id="gm-dashboard-tab" role="tab" aria-controls="gm-dashboard" aria-selected="false" data-tab="gm-dashboard" data-i18n="tabs.gmDashboard" hidden>GM Overview</button>
       </div>
       <div class="tab-controls" role="presentation">
         <button type="button" class="mode-toggle settings-toggle" id="settings-tab" aria-controls="settings" aria-label="Settings" title="Settings" data-i18n-aria-label="buttons.settings" data-i18n-title="buttons.settings">
@@ -138,7 +139,7 @@
               <h3 data-i18n="sections.hope">Hope</h3>
               <button type="button" class="tooltip-trigger" aria-label="Hope-Regeln" aria-expanded="false" data-i18n-aria-label="tooltips.hopeLabel" data-i18n-tooltip="tooltips.hope">?</button>
             </div>
-            <div class="track"><span data-i18n="labels.count">Count</span><input class="track-size" type="number" min="0" max="6" value="6" data-save-key="track-hope-size" data-track-size="hope" aria-label="Hope maximum" data-i18n-aria-label="fields.hopeMaximum" /><div class="pips hope-pips" data-track="hope" data-count="6"></div><span data-i18n="labels.hopeMaximum">Max. available Hope slots</span></div>
+            <div class="track"><span data-i18n="labels.count">Count</span><input class="track-size" type="number" min="0" max="12" value="6" data-save-key="track-hope-size" data-track-size="hope" aria-label="Hope maximum" data-i18n-aria-label="fields.hopeMaximum" /><div class="pips hope-pips" data-track="hope" data-count="6"></div><span data-i18n="labels.hopeMaximum">Max. available Hope slots</span></div>
           </section>
 
           <section class="stats-panel status-indicators 1-2">
@@ -215,6 +216,25 @@
 
       <section id="domain" class="page" role="tabpanel" aria-labelledby="domain-tab">
         <div class="domain-card-list"></div>
+      </section>
+
+      <section id="gm-dashboard" class="page" role="tabpanel" aria-labelledby="gm-dashboard-tab" hidden>
+        <section class="gm-summary-panel">
+          <h2 data-i18n="gmDashboard.title">Connected Player Characters</h2>
+          <p class="gm-summary-status" id="gm-dashboard-status" role="status" aria-live="polite" data-i18n="gmDashboard.loading">Loading connected players…</p>
+          <div class="gm-summary-table-wrap">
+            <table class="gm-summary-table">
+              <thead><tr>
+                <th scope="col" data-i18n="gmDashboard.character">Character</th>
+                <th scope="col" data-i18n="labels.hope">Hope</th>
+                <th scope="col" data-i18n="labels.armor">Armor</th>
+                <th scope="col" data-i18n="gmDashboard.hp">HP</th>
+                <th scope="col" data-i18n="labels.stress">Stress</th>
+              </tr></thead>
+              <tbody id="gm-dashboard-players"></tbody>
+            </table>
+          </div>
+        </section>
       </section>
 
       <section id="notes" class="page" role="tabpanel" aria-labelledby="notes-tab">

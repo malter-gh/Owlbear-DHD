@@ -44,6 +44,142 @@ const expandButton = document.getElementById("sidebar-expand");
 const collapseButton = document.getElementById("sidebar-collapse");
 let sidebarSelectedTrait = null;
 let isObrReady = false;
+let currentObrRole = null;
+let isSheetRestored = false;
+let summarySyncTimer = null;
+let summarySyncGeneration = 0;
+let lastQueuedSummaryFingerprint = null;
+let summarySyncQueue = Promise.resolve();
+let gmDashboardGeneration = 0;
+let partyChangeSubscribed = false;
+const characterSummaryMetadataKey = "com.malter-gh.owlbear-dhd/character-summary";
+const gmDashboardTab = document.getElementById("gm-dashboard-tab");
+const gmDashboardPage = document.getElementById("gm-dashboard");
+const gmDashboardPlayers = document.getElementById("gm-dashboard-players");
+const gmDashboardStatus = document.getElementById("gm-dashboard-status");
+
+function getCharacterSummary() {
+  const countTrack = (trackName) => {
+    const track = document.querySelector(`.pips[data-track="${trackName}"]`);
+    return { marked: track?.querySelectorAll(".pip.on").length || 0, maximum: track?.children.length || 0 };
+  };
+  return {
+    schemaVersion: 1,
+    updatedAt: Date.now(),
+    characterName: document.querySelector('[data-character-field="name"]')?.value.trim().slice(0, 200) || "",
+    hope: countTrack("hope"),
+    armor: countTrack("armor"),
+    hp: countTrack("hp"),
+    stress: countTrack("stress"),
+  };
+}
+
+function queueCharacterSummarySync() {
+  if (isLocalTest || !isSheetRestored || currentObrRole !== "PLAYER") return;
+  clearTimeout(summarySyncTimer);
+  summarySyncTimer = setTimeout(() => {
+    const summary = getCharacterSummary();
+    const fingerprint = JSON.stringify({
+      characterName: summary.characterName,
+      hope: summary.hope,
+      armor: summary.armor,
+      hp: summary.hp,
+      stress: summary.stress,
+    });
+    if (fingerprint === lastQueuedSummaryFingerprint) return;
+    lastQueuedSummaryFingerprint = fingerprint;
+    summarySyncGeneration += 1;
+    const generation = summarySyncGeneration;
+    summarySyncQueue = summarySyncQueue.then(async () => {
+      if (generation !== summarySyncGeneration) return;
+      if (!summary.characterName) summary.characterName = await OBR.player.getName() || "";
+      if (generation !== summarySyncGeneration) return;
+      await OBR.player.setMetadata({ [characterSummaryMetadataKey]: summary });
+    }).catch((error) => {
+      if (generation === summarySyncGeneration) lastQueuedSummaryFingerprint = null;
+      console.warn("Could not sync the character summary to Owlbear Rodeo.", error);
+    });
+  }, 150);
+}
+
+function renderGmDashboard(players) {
+  const uniquePlayers = new Map();
+  (Array.isArray(players) ? players : []).forEach((player) => {
+    if (player?.role === "PLAYER" && player.id && !uniquePlayers.has(player.id)) uniquePlayers.set(player.id, player);
+  });
+  const connectedPlayers = Array.from(uniquePlayers.values());
+  gmDashboardPlayers.replaceChildren();
+  gmDashboardStatus.hidden = connectedPlayers.length > 0;
+  gmDashboardStatus.textContent = connectedPlayers.length ? "" : t("gmDashboard.empty");
+
+  connectedPlayers.forEach((player) => {
+    const summary = player.metadata?.[characterSummaryMetadataKey];
+    const validSummary = summary && typeof summary === "object" && !Array.isArray(summary)
+      && summary.schemaVersion === 1
+      && typeof summary.characterName === "string"
+      && Number.isSafeInteger(summary.updatedAt)
+      && ["hope", "armor", "hp", "stress"].every((key) => {
+        const track = summary[key];
+        const maximumAllowed = 12;
+        const minimumAllowed = ["hp", "stress"].includes(key) ? 1 : 0;
+        return track && Number.isSafeInteger(track.marked) && Number.isSafeInteger(track.maximum)
+          && track.maximum >= minimumAllowed && track.maximum <= maximumAllowed
+          && track.marked >= 0 && track.marked <= track.maximum;
+      });
+    const row = document.createElement("tr");
+    const characterName = validSummary ? summary.characterName.trim() || "—" : t("gmDashboard.waiting");
+    const nameCell = document.createElement("td");
+    nameCell.textContent = characterName;
+    row.append(nameCell);
+    ["hope", "armor", "hp", "stress"].forEach((key) => {
+      const cell = document.createElement("td");
+      cell.className = "gm-summary-track";
+      cell.textContent = validSummary ? `${summary[key].marked} / ${summary[key].maximum}` : t("gmDashboard.waiting");
+      row.append(cell);
+    });
+    gmDashboardPlayers.append(row);
+  });
+}
+
+async function refreshGmDashboard() {
+  if (isLocalTest || currentObrRole !== "GM") return;
+  const generation = ++gmDashboardGeneration;
+  try {
+    const players = await OBR.party.getPlayers();
+    if (generation === gmDashboardGeneration) renderGmDashboard(players);
+  } catch (error) {
+    if (generation !== gmDashboardGeneration) return;
+    console.warn("Could not load the Owlbear Rodeo party for the GM dashboard.", error);
+    gmDashboardPlayers.replaceChildren();
+    gmDashboardStatus.textContent = t("gmDashboard.error");
+    gmDashboardStatus.hidden = false;
+  }
+}
+
+async function initializeSharedCharacterDashboard() {
+  if (isLocalTest) return;
+  try {
+    currentObrRole = await OBR.player.getRole();
+    if (currentObrRole === "GM") {
+      gmDashboardTab.hidden = false;
+      gmDashboardPage.hidden = false;
+      setFullExtensionOpen(true);
+      gmDashboardTab.click();
+      if (!partyChangeSubscribed) {
+        partyChangeSubscribed = true;
+        OBR.party.onChange((players) => {
+          gmDashboardGeneration += 1;
+          renderGmDashboard(players);
+        });
+      }
+      await refreshGmDashboard();
+    } else if (currentObrRole === "PLAYER") {
+      queueCharacterSummarySync();
+    }
+  } catch (error) {
+    console.warn("Could not initialize the shared character dashboard.", error);
+  }
+}
 
 function syncSidebarTraits() {
   if (sidebarTraits.dataset.syncing === "true") return;
@@ -198,6 +334,7 @@ if (isLocalTest) {
     OBR.action.setWidth(84).catch(() => {});
     OBR.action.setHeight(600).catch(() => {});
     syncSidebarTraits();
+    initializeSharedCharacterDashboard();
   });
 }
 window.addEventListener("locale-changed", () => {
@@ -207,6 +344,7 @@ window.addEventListener("locale-changed", () => {
   const selectedSubClass = subClassSelect.value;
   updateSubClassOptions(selectedSubClass);
   syncCharacterIdentity();
+  if (currentObrRole === "GM") refreshGmDashboard();
 });
 
 document.querySelectorAll("[data-equipment-tab]").forEach((tab) => {
@@ -1713,6 +1851,7 @@ function saveSheet() {
   } catch (error) {
     console.warn("Could not save the character sheet locally.", error);
   }
+  queueCharacterSummarySync();
 }
 
 function discardSavedSheet() {
@@ -2329,6 +2468,8 @@ function renderTrack(container, count) {
   const previousMarks = Array.from(container.children).map((pip) => pip.classList.contains("on"));
   const max = container.dataset.track === "hope" ? HOPE_MAX : 100;
   const safeCount = Math.max(0, Math.min(max, Math.floor(Number(count) || 0)));
+  container.dataset.count = String(safeCount);
+  container.style.setProperty("--hope-pip-count", safeCount);
   container.replaceChildren();
   for (let i = 0; i < safeCount; i++) {
     const pip = document.createElement("button");
@@ -2346,6 +2487,7 @@ function renderTrack(container, count) {
       });
       syncSidebarHope();
       updateExperienceToggles();
+      queueCharacterSummarySync();
       saveSheet();
       refreshInlineResourceActions();
     });
@@ -2368,10 +2510,13 @@ document.querySelectorAll(".pips").forEach((container) => {
   sizeInput?.addEventListener("input", () => {
     renderTrack(container, sizeInput.value);
     syncSidebarHope();
+    saveSheet();
   });
 });
 
 restoreSheet();
+isSheetRestored = true;
+queueCharacterSummarySync();
 sidebarDualityToggle.checked = dualityToggle.checked;
 syncSidebarTraits();
 syncSidebarHope();
@@ -2693,6 +2838,7 @@ document.getElementById("import-json-file").addEventListener("change", async (ev
       }
       throw error;
     }
+    queueCharacterSummarySync();
     status.textContent = t("errors.jsonImportSuccess");
   } catch (error) {
     status.textContent = t("errors.jsonImportFailed", {

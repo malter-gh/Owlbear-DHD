@@ -712,11 +712,15 @@ body.edit-mode .character-feature-add { display: block; }
 .hope-section .track.dicemode { flex-wrap: wrap; }
 .hope-section .track.dicemode > span,
 .hope-section .track.dicemode .track-size { display: none; }
-.hope-section .track.dicemode .pips { display: flex; width: 100%; min-height: 32px; flex: 1 1 100%; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 8px; }
+.hope-section .track.dicemode .pips { display: grid; grid-template-columns: repeat(var(--hope-pip-count, 6), minmax(0, 1fr)); width: 100%; min-width: 0; min-height: 48px; flex: 1 1 100%; align-items: center; justify-items: center; gap: 0; padding: 8px 0; box-sizing: border-box; overflow: visible; }
+.hope-section { min-width: 0; overflow: hidden; }
 .hope-section .hope-pips .pip {
-  width: 36px;
-  height: 36px;
-  flex: 0 1 36px;
+  box-sizing: border-box;
+  width: min(36px, 70%);
+  height: auto;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
   border-radius: 4px;
   transform: rotate(45deg) scale(.72);
 }
@@ -929,6 +933,18 @@ body.edit-mode .weapon-fields { width: 100%; }
   .armor-fields .armor-feature { grid-column: 1; }
 }
 
+
+/* GM live overview */
+.gm-summary-panel { min-width: 0; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--paper); }
+.gm-summary-panel h2 { margin: 0 0 8px; }
+.gm-summary-status { color: var(--text-secondary); }
+.gm-summary-table-wrap { width: 100%; overflow-x: auto; }
+.gm-summary-table { width: 100%; border-collapse: collapse; text-align: left; }
+.gm-summary-table th, .gm-summary-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.gm-summary-table th { color: var(--primary); font-size: 11px; text-transform: uppercase; }
+.gm-summary-table tbody tr:last-child td { border-bottom: 0; }
+.gm-summary-track { font-variant-numeric: tabular-nums; }
+.gm-summary-empty { color: var(--text-secondary); }
 
 /* Settings section */
 .page#settings.active {
