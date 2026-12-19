@@ -74,7 +74,8 @@
     "quickTraitRoller": "Schnellzugriff auf Traits"
   },
   "app": {
-    "title": "Daggerheart Dashboard"
+    "title": "Daggerheart Dashboard",
+    "version": "Daggerheart Dashboard Version {version}"
   },
   "character": {
     "name": "Name",

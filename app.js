@@ -52,6 +52,7 @@ let lastQueuedSummaryFingerprint = null;
 let summarySyncQueue = Promise.resolve();
 let gmDashboardGeneration = 0;
 let partyChangeSubscribed = false;
+let extensionVersion = null;
 const characterSummaryMetadataKey = "com.malter-gh.owlbear-dhd/character-summary";
 const gmDashboardTab = document.getElementById("gm-dashboard-tab");
 const gmDashboardPage = document.getElementById("gm-dashboard");
@@ -153,6 +154,23 @@ async function refreshGmDashboard() {
     gmDashboardPlayers.replaceChildren();
     gmDashboardStatus.textContent = t("gmDashboard.error");
     gmDashboardStatus.hidden = false;
+  }
+}
+
+async function updateExtensionVersion() {
+  const versionElement = document.querySelector(".extension-version");
+  if (!versionElement) return;
+  try {
+    const response = await fetch(new URL("manifest.json", import.meta.url));
+    if (!response.ok) throw new Error("Could not load the extension manifest.");
+    const manifest = await response.json();
+    if (typeof manifest.version !== "string" && typeof manifest.version !== "number") {
+      throw new Error("The extension manifest has no valid version.");
+    }
+    extensionVersion = String(manifest.version);
+    versionElement.textContent = t("app.version", { version: extensionVersion });
+  } catch (error) {
+    console.warn("Could not read the extension version from manifest.json.", error);
   }
 }
 
@@ -317,6 +335,7 @@ try {
   const status = document.getElementById("settings-status");
   if (status) status.textContent = "Translations could not be loaded. The app will continue with default labels.";
 }
+updateExtensionVersion();
 document.getElementById("clear-extension-storage").addEventListener("click", () => {
   if (!confirm(t("confirm.clearExtensionStorage"))) return;
   const extensionKeys = Object.keys(localStorage).filter((key) => key.startsWith(extensionStoragePrefix));
@@ -344,6 +363,9 @@ window.addEventListener("locale-changed", () => {
   const selectedSubClass = subClassSelect.value;
   updateSubClassOptions(selectedSubClass);
   syncCharacterIdentity();
+  if (extensionVersion !== null) {
+    document.getElementById("extension-version").textContent = t("app.version", { version: extensionVersion });
+  }
   if (currentObrRole === "GM") refreshGmDashboard();
 });
 
